@@ -10,9 +10,15 @@ import yaml
 from vlab.runner import run_plan
 
 PLAN = yaml.safe_load((Path(__file__).parent.parent / "plans" / "mock.yaml").read_text())
-with socket.socket() as probe:  # one free port per test session: two sessions at once must not meet
-    probe.bind(("127.0.0.1", 0))
-    PORT = probe.getsockname()[1]
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+PORT = free_port()  # one per test session: two sessions at once must not meet
 
 
 def small(**changes):

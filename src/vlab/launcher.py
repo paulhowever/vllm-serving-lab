@@ -29,6 +29,7 @@ class Server:
         self.log_dir = log_dir
         self.starts = len(list(log_dir.glob("server-*.log")))  # a resumed run keeps the earlier logs
         self._process: subprocess.Popen | None = None
+        self._container = False
 
     def command(self, args: list[str]) -> list[str]:
         values = {"{python}": sys.executable, "{port}": str(self.port), "{model}": self.model}
@@ -51,6 +52,7 @@ class Server:
             )
             log.close()
         elif kind == "compose":
+            self._container = True
             self._compose("up", "-d", self.engine["service"], args=args)
         else:
             raise ValueError(f"unknown launcher {kind!r}")
@@ -58,18 +60,31 @@ class Server:
 
     def stop(self) -> None:
         if self._process is not None:
-            if self._process.poll() is None:
-                os.killpg(self._process.pid, signal.SIGTERM)
-                try:
-                    self._process.wait(timeout=60)
-                except subprocess.TimeoutExpired:
-                    os.killpg(self._process.pid, signal.SIGKILL)
-                    self._process.wait(timeout=30)
+            # The whole group, even when the server itself is gone: a child would keep the port and the card.
+            if not self._end_group(signal.SIGTERM, 60):
+                self._end_group(signal.SIGKILL, 30)
             self._process = None
         elif self.engine["launcher"] == "compose":
-            self.log_dir.mkdir(parents=True, exist_ok=True)
-            self._log_path().write_text(self._compose("logs", "--no-color", self.engine["service"]))
+            if self._container:  # a second stop must not replace the saved log with an empty one
+                self.log_dir.mkdir(parents=True, exist_ok=True)
+                self._log_path().write_text(self._compose("logs", "--no-color", self.engine["service"]))
+                self._container = False
             self._compose("rm", "--stop", "--force", self.engine["service"])
+
+    def _end_group(self, sign: signal.Signals, timeout_s: float) -> bool:
+        """Signal every process the server started and wait until none is left."""
+        deadline = time.monotonic() + timeout_s
+        while time.monotonic() < deadline:
+            self._process.poll()  # collects the exit code, a dead leader does not count as alive
+            try:
+                os.killpg(self._process.pid, sign)
+            except ProcessLookupError:
+                return True
+            except PermissionError:  # macOS: only processes that are already ending are left
+                pass
+            sign = 0
+            time.sleep(0.05)
+        return False
 
     def _log_path(self) -> Path:
         return self.log_dir / f"server-{self.starts:02d}.log"

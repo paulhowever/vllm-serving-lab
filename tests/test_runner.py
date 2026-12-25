@@ -8,6 +8,7 @@ import pytest
 import yaml
 from conftest import PLAN, small
 
+from vlab.engine_metrics import kv_cache_tokens
 from vlab.report import RefusedError, load_run, render
 from vlab.runner import choose_engine, dry, make_order, run_plan, server_arguments
 
@@ -108,6 +109,7 @@ def test_results_of_a_stub_cannot_be_relabelled_as_nvidia(run_dir, tmp_path):
         render(load_run(out))
 
 
+METAL = yaml.safe_load((ROOT / "plans" / "metal.yaml").read_text())
 T4 = yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())
 
 
@@ -142,3 +144,14 @@ def test_the_model_is_named_once_in_a_plan(name):
 
 def test_the_stub_gets_no_vllm_arguments():
     assert server_arguments(dry(choose_engine(T4, "kaggle")), "base") == []
+
+
+def test_the_report_names_the_kv_cache_of_each_server_start():
+    text = (ROOT / "tests" / "data" / "metrics-vllm-0.35.0.txt").read_text()
+    assert kv_cache_tokens(text) == 55008
+    assert kv_cache_tokens("") is None
+
+
+def test_the_cache_is_switched_off_for_the_dialogues_too():
+    for plan in (T4, METAL):
+        assert any(p["config"] == "cache_off" and p["set"] == "dialog_replay" for p in make_order(plan))

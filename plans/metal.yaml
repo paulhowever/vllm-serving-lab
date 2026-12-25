@@ -14,12 +14,13 @@ engine:
 environment_commands:
   "Плагин Metal": [brew, list, --versions, vllm-metal]
   "Контейнеров Docker во время замера": [docker, info, --format, "{{.ContainersRunning}}"]
+  "Свободная память": [sh, -c, "memory_pressure | tail -1"]
   "Питание": [sh, -c, "pmset -g batt | head -1"]
 limits: {ttft_s: 2.0, tpot_s: 0.045, error_share: 0.01}
 point: {warmup_s: 5, measure_s: 40, timeout_s: 60}
 max_rate_per_s: 20
 selfcheck: {duration_s: 30, limit_ms: 20}
-calibration: {config: base, concurrency: 8, warmup_s: 5, measure_s: 30, requests: 100}
+calibration: {config: base, concurrency: 8, warmup_s: 10, measure_s: 60, requests: 200}
 seed: 20261225
 budget_s: 3600
 common:
@@ -38,7 +39,7 @@ configs:
   batch512: [--enable-prefix-caching, --max-num-batched-tokens, "512"]
 blocks:
   - {name: B1, configs: [base], sets: [short, long_unique, long_shared], levels: [0.5, 1.25], repeats: 3}
-  - {name: B2, configs: [cache_off], sets: [long_unique, long_shared], levels: [0.5], repeats: 3}
+  - {name: B2, configs: [cache_off], sets: [long_unique, long_shared, dialog_replay], levels: [0.5], repeats: 3}
   - {name: B3, configs: [batch512], sets: [long_unique], levels: [0.5], repeats: 3}
   - {name: B4, configs: [base], sets: [dialog_replay], levels: [0.5], repeats: 3}
 dialog_export: contract/sample.requests.jsonl

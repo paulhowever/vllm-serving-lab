@@ -1,14 +1,17 @@
 """What a run and its report do when something goes wrong. Each case was found by a review before the first real run."""
 
 import json
+import os
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
 import yaml
-from conftest import small
+from conftest import free_port, small
 
 from vlab import report, runner
 from vlab.launcher import Server, ServerError
@@ -195,6 +198,77 @@ def test_a_compose_server_that_exited_is_noticed_at_once(tmp_path, monkeypatch):
     with pytest.raises(ServerError, match="out of memory"):
         Server(engine, "m", tmp_path).start([])
     assert calls.index("logs") < calls.index("rm")
+
+
+def test_stopping_twice_keeps_the_log_of_a_failed_container(tmp_path, monkeypatch):
+    class Fake(Server):
+        up = False
+
+        def _compose(self, *action, args=None):
+            self.up = {"up": True, "rm": False}.get(action[0], self.up)
+            return {"ps": "abc123\n", "logs": "CUDA out of memory\n"}.get(action[0], "") if self.up else ""
+
+    engine = {"launcher": "compose", "project": "p", "file": "f", "service": "vllm", "port": free_port(),
+              "ready_timeout_s": 30}
+    server = Fake(engine, "m", tmp_path)
+    server.stop()
+    with pytest.raises(ServerError):
+        server.start([])
+    server.stop()
+    assert "out of memory" in (tmp_path / "server-01.log").read_text()
+
+
+def test_a_child_that_outlives_the_server_is_stopped_too(tmp_path):
+    port = free_port()
+    parent = ("import subprocess,sys;"
+              f"subprocess.Popen([sys.executable,'-m','vlab.mock_server','--port','{port}']).wait()")
+    server = Server({"launcher": "process", "command": ["{python}", "-c", parent], "port": port,
+                     "ready_timeout_s": 10}, "m", tmp_path)
+    server.start([])
+    os.kill(server._process.pid, signal.SIGKILL)
+    server._process.wait()
+    server.stop()
+    server.start([])
+    server.stop()
+
+
+def test_a_calibration_with_failures_is_repeated_not_saved(tmp_path, monkeypatch):
+    original, runs = runner.closed_loop, []
+    plan = quick()
+    plan["calibration"]["measure_s"] = 2
+    run = Run(plan, tmp_path)
+
+    async def dying(*args, **kwargs):
+        runs.append(1)
+        if len(runs) == 1:
+            threading.Timer(0.8, os.killpg, (run.server._process.pid, signal.SIGKILL)).start()
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(runner, "closed_loop", dying)
+    run.run()
+    assert len(runs) == 2
+    saved = json.loads((tmp_path / "calibration.json").read_text())["sets"]["short"]["capacity_per_s"]
+    assert saved == pytest.approx(4 / 0.177, rel=0.2)
+
+
+def test_a_set_that_cannot_be_calibrated_is_named_and_the_rest_is_measured(tmp_path, monkeypatch):
+    original = runner.closed_loop
+
+    async def failing(url, requests, *args, **kwargs):
+        result = await original(url, requests, *args, **kwargs)
+        if result.records[0].load_type == "short":
+            result.records[0].status = "http_error"
+        return result
+
+    monkeypatch.setattr(runner, "closed_loop", failing)
+    plan = quick()
+    plan["blocks"] = [{"name": "B1", "configs": ["base"], "sets": ["short", "dialog_replay"], "levels": [0.5],
+                       "repeats": 1}]
+    run_plan(plan, tmp_path)
+    state = json.loads((tmp_path / "run.json").read_text())
+    assert state["done"] == ["r1-base-dialog_replay-0.5"]
+    assert "calibration" in state["not_done"][0]["reason"]
+    assert "short" not in json.loads((tmp_path / "calibration.json").read_text())["sets"]
 
 
 def test_a_missing_run_is_refused_in_one_line(tmp_path):

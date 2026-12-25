@@ -5,6 +5,8 @@ What a server does not export stays None and is listed as missing, never replace
 
 from __future__ import annotations
 
+import re
+
 from vlab.prom import delta_mean, delta_sum, metric_names
 
 HISTOGRAMS = {
@@ -32,6 +34,12 @@ def missing(text: str) -> dict[str, str]:
     """Planned fields the server does not export: field -> metric name."""
     present = metric_names(text)
     return {key: name for key, name in PLANNED.items() if name not in present}
+
+
+def kv_cache_tokens(text: str) -> int | None:
+    """The KV cache the engine really got at this start: on a busy Mac it is smaller than asked for."""
+    found = re.search(r'^vllm:cache_config_info\{.*?kv_cache_size_tokens="(\d+)"', text, re.M)
+    return int(found[1]) if found else None
 
 
 def between(before: dict, after: dict) -> dict:

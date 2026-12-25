@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from vlab.analysis import queue_growth, sustainable_level, verdict
-from vlab.engine_metrics import between, missing
+from vlab.engine_metrics import between, kv_cache_tokens, missing
 from vlab.metrics import Limits, RequestRecord, summarize
 from vlab.prom import parse
 from vlab.runner import make_order, read_gz
@@ -65,6 +65,7 @@ def load_point(folder: Path, limits: Limits) -> dict:
         "engine": {
             **between(parse(before), parse(after)),
             "running_max": peak("running"), "waiting_max": peak("waiting"), "kv_usage_max": peak("kv_usage"),
+            "kv_cache_tokens": kv_cache_tokens(before),
         },
         "missing": missing(after), "gpu": _gpu(folder / "gpu.csv"),
     }
@@ -213,6 +214,7 @@ def engine_table(run: dict) -> str:
                 *(spread([e[key] for e in engines], 0) for key in ("running_max", "waiting_max")),
                 spread([p["queue"]["slope_per_s"] for p in points]),
                 spread([p["queue"]["in_flight_slope_per_s"] for p in points]),
+                spread([e["kv_cache_tokens"] for e in engines], 0),
                 spread([e["kv_usage_max"] for e in engines], 1, 100),
                 spread([e["prefix_hit_share"] for e in engines], 1, 100),
                 spread([g.get("utilization_mean") for g in gpus], 0),
@@ -222,7 +224,7 @@ def engine_table(run: dict) -> str:
     head = [
         "Набор", "Настройка", "Уровень", "Ожидание, с", "Prefill, с", "Decode, с", "Активных, макс.",
         "В очереди, макс.", "Рост очереди, запр./с",
-        "Рост числа запросов в работе, запр./с", "KV-кэш, макс. %", "Попадания в префикс, %", "GPU, %",
+        "Рост числа запросов в работе, запр./с", "KV-кэш, токенов", "KV-кэш занят, макс. %", "Попадания в префикс, %", "GPU, %",
         "Память GPU, МиБ",
     ]
     return table(head, rows)
@@ -378,7 +380,8 @@ def render(run: dict) -> str:
         "Моменты прибытия случайные, их число в окне задано частотой. Расписание одно для всех настроек и повторов.",
         load_table(run),
         "## Что происходило на сервере",
-        "Средние времена взяты из гистограмм `/metrics` за всю точку вместе с прогревом.",
+        "Средние времена взяты из гистограмм `/metrics` за всю точку вместе с прогревом. Размер KV-кэша движок "
+        "выбирает при каждом запуске по свободной памяти, поэтому он может отличаться между повторами.",
         engine_table(run),
     ]
     if comparison(run):

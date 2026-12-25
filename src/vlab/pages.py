@@ -67,6 +67,7 @@ def load(run: dict) -> str:
         rows.append(
             [
                 name, config, report.number(level), offered(run, name, config, level),
+                report.spread([p["completed_per_s"] for p in points]),
                 report.spread([c["ttft_s"]["p95"] for c in clients]),
                 report.spread([c["tpot_s"]["p95"] for c in clients], 1, 1000),
                 report.spread([p["engine"]["waiting_max"] for p in points], 0),
@@ -74,7 +75,7 @@ def load(run: dict) -> str:
             ]
         )
     head = [
-        "Набор", "Настройка", "Доля ёмкости", "Запр./с", "TTFT p95, с", "TPOT p95, мс", "В очереди, макс.",
+        "Набор", "Настройка", "Уровень", "Задано, запр./с", "Завершено, запр./с", "TTFT p95, с", "TPOT p95, мс", "В очереди, макс.",
         "Запросов в пределах", "Повторов в целях",
     ]
     return report.table(head, rows)

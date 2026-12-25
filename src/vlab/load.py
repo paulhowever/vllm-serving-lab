@@ -171,14 +171,15 @@ async def closed_loop(
                     raise ValueError("the closed loop ran out of requests")
                 warm = time.monotonic() < start
                 with in_flight:
-                    records.append(
-                        await stream_chat(
-                            session, base_url,
-                            {**request["body"], **request.get("extra", {}), **(extra_body or {})},
-                            request_id=request["request_id"], timeout_s=timeout_s, warmup=warm,
-                            mock=request.get("mock"), load_type=request["load_type"],
-                        )
+                    record = await stream_chat(
+                        session, base_url,
+                        {**request["body"], **request.get("extra", {}), **(extra_body or {})},
+                        request_id=request["request_id"], timeout_s=timeout_s, warmup=warm,
+                        mock=request.get("mock"), load_type=request["load_type"],
                     )
+                records.append(record)
+                if record.status != "ok":
+                    return  # a dead server would otherwise be asked again and again
 
         async def work() -> None:
             await asyncio.gather(*(worker() for _ in range(concurrency)))

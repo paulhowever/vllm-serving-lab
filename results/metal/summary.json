@@ -360,7 +360,8 @@
     "prefix_hit_share": 0.3047619047619048,
     "running_max": 7.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.016293279022403295
+    "kv_usage_max": 0.016293279022403295,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -464,7 +465,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.0677916787896421
+    "kv_usage_max": 0.0677916787896421,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -570,7 +572,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 27.0,
-    "kv_usage_max": 0.07244690136747167
+    "kv_usage_max": 0.07244690136747167,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -674,7 +677,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 6.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.2330520803025895
+    "kv_usage_max": 0.2330520803025895,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -780,7 +784,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 10.0,
-    "kv_usage_max": 0.31073610707011934
+    "kv_usage_max": 0.31073610707011934,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -884,7 +889,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.045388420133837704
+    "kv_usage_max": 0.045388420133837704,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -989,7 +995,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 20.0,
-    "kv_usage_max": 0.05208030258946761
+    "kv_usage_max": 0.05208030258946761,
+    "kv_cache_tokens": 55008
    },
    "missing": {},
    "gpu": null
@@ -1093,7 +1100,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 6.0,
     "waiting_max": 1.0,
-    "kv_usage_max": 0.2003429551300372
+    "kv_usage_max": 0.2003429551300372,
+    "kv_cache_tokens": 56000
    },
    "missing": {},
    "gpu": null
@@ -1199,7 +1207,8 @@
     "prefix_hit_share": null,
     "running_max": 8.0,
     "waiting_max": 8.0,
-    "kv_usage_max": 0.36238223418573356
+    "kv_usage_max": 0.36238223418573356,
+    "kv_cache_tokens": 47568
    },
    "missing": {},
    "gpu": null
@@ -1304,7 +1313,8 @@
     "prefix_hit_share": null,
     "running_max": 8.0,
     "waiting_max": 1.0,
-    "kv_usage_max": 0.3590174966352625
+    "kv_usage_max": 0.3590174966352625,
+    "kv_cache_tokens": 47568
    },
    "missing": {},
    "gpu": null
@@ -1408,7 +1418,8 @@
     "prefix_hit_share": 0.3047619047619048,
     "running_max": 7.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.014084507042253502
+    "kv_usage_max": 0.014084507042253502,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -1510,7 +1521,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.06697326818051164
+    "kv_usage_max": 0.06697326818051164,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -1616,7 +1628,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 29.0,
-    "kv_usage_max": 0.07128485196895662
+    "kv_usage_max": 0.07128485196895662,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -1720,7 +1733,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 6.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.2299511353837309
+    "kv_usage_max": 0.2299511353837309,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -1825,7 +1839,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 7.0,
-    "kv_usage_max": 0.30698476573728084
+    "kv_usage_max": 0.30698476573728084,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -1927,7 +1942,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 6.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.036504742742167307
+    "kv_usage_max": 0.036504742742167307,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -2032,7 +2048,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 20.0,
-    "kv_usage_max": 0.05173900546133947
+    "kv_usage_max": 0.05173900546133947,
+    "kv_cache_tokens": 55680
    },
    "missing": {},
    "gpu": null
@@ -2137,7 +2154,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 1.0,
-    "kv_usage_max": 0.2915748898678414
+    "kv_usage_max": 0.2915748898678414,
+    "kv_cache_tokens": 58128
    },
    "missing": {},
    "gpu": null
@@ -2243,7 +2261,8 @@
     "prefix_hit_share": null,
     "running_max": 8.0,
     "waiting_max": 4.0,
-    "kv_usage_max": 0.35843373493975905
+    "kv_usage_max": 0.35843373493975905,
+    "kv_cache_tokens": 47824
    },
    "missing": {},
    "gpu": null
@@ -2347,7 +2366,8 @@
     "prefix_hit_share": null,
     "running_max": 6.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.2674029451137885
+    "kv_usage_max": 0.2674029451137885,
+    "kv_cache_tokens": 47824
    },
    "missing": {},
    "gpu": null
@@ -2451,7 +2471,8 @@
     "prefix_hit_share": 0.3047619047619048,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.013903462749213058
+    "kv_usage_max": 0.013903462749213058,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -2553,7 +2574,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.060860440713536246
+    "kv_usage_max": 0.060860440713536246,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -2659,7 +2681,8 @@
     "prefix_hit_share": 0.921875,
     "running_max": 8.0,
     "waiting_max": 26.0,
-    "kv_usage_max": 0.06532004197271768
+    "kv_usage_max": 0.06532004197271768,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -2763,7 +2786,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.27885624344176285
+    "kv_usage_max": 0.27885624344176285,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -2869,7 +2893,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 15.0,
-    "kv_usage_max": 0.28147953830010497
+    "kv_usage_max": 0.28147953830010497,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -2971,7 +2996,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 6.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.03305351521511013
+    "kv_usage_max": 0.03305351521511013,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -3077,7 +3103,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 8.0,
     "waiting_max": 25.0,
-    "kv_usage_max": 0.04695697796432319
+    "kv_usage_max": 0.04695697796432319,
+    "kv_cache_tokens": 61008
    },
    "missing": {},
    "gpu": null
@@ -3181,7 +3208,8 @@
     "prefix_hit_share": 0.0,
     "running_max": 5.0,
     "waiting_max": 1.0,
-    "kv_usage_max": 0.1833700440528634
+    "kv_usage_max": 0.1833700440528634,
+    "kv_cache_tokens": 58128
    },
    "missing": {},
    "gpu": null
@@ -3287,7 +3315,8 @@
     "prefix_hit_share": null,
     "running_max": 8.0,
     "waiting_max": 4.0,
-    "kv_usage_max": 0.585379159847245
+    "kv_usage_max": 0.585379159847245,
+    "kv_cache_tokens": 29344
    },
    "missing": {},
    "gpu": null
@@ -3391,7 +3420,8 @@
     "prefix_hit_share": null,
     "running_max": 7.0,
     "waiting_max": 0.0,
-    "kv_usage_max": 0.5079105291871249
+    "kv_usage_max": 0.5079105291871249,
+    "kv_cache_tokens": 29344
    },
    "missing": {},
    "gpu": null

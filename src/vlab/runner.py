@@ -160,6 +160,7 @@ class Run:
         self.server = Server(plan["engine"], plan["model"], out / "logs")
         self.current: str | None = None
         self.failed_starts: dict[str, int] = {}
+        self.uncalibrated: dict[str, str] = {}
 
     def use(self, config: str) -> None:
         """Have the server running with this configuration."""
@@ -191,24 +192,38 @@ class Run:
         settings = self.plan["calibration"]
         found = json.loads(path.read_text())["sets"] if path.exists() else {}
         for name in sorted({s for b in self.plan["blocks"] for s in b["sets"]} - set(found)):
-            self.use(settings["config"])
-            duration = settings["warmup_s"] + settings["measure_s"]
-            # Its own seed: a calibration request never comes back in a measured point.
-            count = settings.get("requests", CALIBRATION_REQUESTS)
-            requests = self.requests.endless(name, count, f"calibration-{name}", 1000)
-            result = asyncio.run(
-                closed_loop(
-                    self.server.base_url, requests, settings["concurrency"], duration,
-                    warmup_s=settings["warmup_s"], timeout_s=self.plan["point"]["timeout_s"],
-                )
-            )
-            if not result.completed_per_s:
-                failed = next((r for r in result.records if r.status != "ok"), None)
-                raise RuntimeError(f"calibration of {name} got no answers: {failed}")
-            found[name] = {"capacity_per_s": result.completed_per_s, "concurrency": settings["concurrency"]}
-            say(f"capacity of {name}: {result.completed_per_s:.2f} requests/s")
+            for attempt in (1, 2):
+                try:
+                    found[name] = {"capacity_per_s": self.capacity(name), "concurrency": settings["concurrency"]}
+                    break
+                except POINT_ERRORS as error:
+                    # A capacity counted over failures would make every level of the set wrong: never saved.
+                    reason = f"{type(error).__name__}: {error}".splitlines()[0][:200]
+                    say(f"calibration of {name}, attempt {attempt}, failed: {reason}")
+                    self.uncalibrated[name] = f"no calibration: {reason}"
+                    self.server.stop()
+                    self.current = None
             write_json(path, {"config": settings["config"], "sets": found})
         return found
+
+    def capacity(self, name: str) -> float:
+        settings = self.plan["calibration"]
+        self.use(settings["config"])
+        # Its own seed: a calibration request never comes back in a measured point.
+        count = settings.get("requests", CALIBRATION_REQUESTS)
+        requests = self.requests.endless(name, count, f"calibration-{name}", 1000)
+        result = asyncio.run(
+            closed_loop(
+                self.server.base_url, requests, settings["concurrency"], settings["warmup_s"] + settings["measure_s"],
+                warmup_s=settings["warmup_s"], timeout_s=self.plan["point"]["timeout_s"],
+            )
+        )
+        failed = [r for r in result.records if r.status != "ok"]
+        if failed or not result.completed_per_s:
+            first = f", the first: {failed[0].status} {failed[0].error or ''}" if failed else ""
+            raise RuntimeError(f"{len(failed)} of {len(result.records)} calibration requests failed{first}")
+        say(f"capacity of {name}: {result.completed_per_s:.2f} requests/s")
+        return result.completed_per_s
 
     def schedule(self, point: dict, rate: float) -> tuple[Path, list[float]]:
         """One saved schedule for a set and a level, shared by configurations and repeats."""
@@ -275,6 +290,9 @@ class Run:
                 if time.monotonic() - self.started + longest > self.plan["budget_s"]:
                     not_done.append({"id": point["id"], "reason": "time budget"})
                     continue
+                if point["set"] not in capacity:
+                    not_done.append({"id": point["id"], "reason": self.uncalibrated[point["set"]]})
+                    continue
                 rate = point["level"] * capacity[point["set"]]["capacity_per_s"]
                 if rate > verified:
                     not_done.append({"id": point["id"], "reason": f"{rate:.1f}/s is above the client's {verified:g}/s"})
@@ -310,7 +328,7 @@ class Run:
     def crosscheck(self, capacity: dict) -> None:
         """One comparable load through this client and through `vllm bench serve`."""
         settings, path = self.plan.get("crosscheck"), self.out / "crosscheck.json"
-        if not settings or path.exists() or not capacity:
+        if not settings or path.exists() or settings["set"] not in capacity:
             return
         if time.monotonic() - self.started > self.plan["budget_s"]:
             say("no time left for the comparison with vllm bench serve")
