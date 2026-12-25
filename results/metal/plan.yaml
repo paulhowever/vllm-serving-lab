@@ -27,6 +27,10 @@ environment_commands:
   - info
   - --format
   - '{{.ContainersRunning}}'
+  Свободная память:
+  - sh
+  - -c
+  - memory_pressure | tail -1
   Питание:
   - sh
   - -c
@@ -46,9 +50,9 @@ selfcheck:
 calibration:
   config: base
   concurrency: 8
-  warmup_s: 5
-  measure_s: 30
-  requests: 100
+  warmup_s: 10
+  measure_s: 60
+  requests: 200
 seed: 20261225
 budget_s: 3600
 common:
@@ -92,6 +96,7 @@ blocks:
   sets:
   - long_unique
   - long_shared
+  - dialog_replay
   levels:
   - 0.5
   repeats: 3

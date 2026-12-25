@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-12-25T20:29:43+00:00",
+  "recorded_at": "2026-12-25T22:12:02+00:00",
   "platform": "metal",
   "engine": {
     "name": "vllm",
@@ -22,7 +22,8 @@
   },
   "commands": {
     "Плагин Metal": "vllm-metal 0.35.0",
-    "Контейнеров Docker во время замера": "3",
-    "Питание": "Now drawing from 'Battery Power'"
+    "Контейнеров Docker во время замера": "8",
+    "Свободная память": "System-wide memory free percentage: 40%",
+    "Питание": "Now drawing from 'AC Power'"
   }
 }

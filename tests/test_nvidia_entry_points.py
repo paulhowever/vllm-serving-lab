@@ -63,7 +63,26 @@ def test_everything_fits_into_four_and_a_half_hours():
     """Measuring stops first, then the report and the archive still have time."""
     budget = yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())["budget_s"]
     assert budget <= run_kaggle.HARD_STOP_S
-    assert run_kaggle.HARD_STOP_S + run_kaggle.GRACE_S + run_kaggle.REPORT_S + 300 <= 4.5 * 3600
+    whole = run_kaggle.HARD_STOP_S + run_kaggle.GRACE_S + run_kaggle.REPORT_S + 300
+    assert whole <= run_kaggle.SESSION_S <= 4.5 * 3600 - 480  # two failed starts have used up to 480 s
+
+
+def test_a_session_without_network_still_shows_its_card(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, str(ROOT / "kaggle"))
+    import build
+
+    def no_network(_):
+        raise SystemExit("no network")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("VLAB_DRY_RUN", raising=False)
+    monkeypatch.setattr(run_kaggle, "WORK", tmp_path)
+    monkeypatch.setattr(run_kaggle, "PAYLOAD", build.payload())
+    monkeypatch.setattr(run_kaggle, "check_network", no_network)
+    monkeypatch.setattr(run_kaggle, "card", lambda: SMI.format(580))
+    with pytest.raises(SystemExit, match="no network"):
+        run_kaggle.main()
+    assert "Driver Version: 580.10" in capsys.readouterr().out
 
 
 def test_an_installation_step_is_tried_again(tmp_path, monkeypatch):

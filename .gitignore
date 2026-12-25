@@ -20,5 +20,5 @@ kaggle.json
 data/tokenizer/*.json
 # built or raw logs
 kaggle/build/
-results/*/logs/
-results/*/bench/bench.log
+results/**/logs/
+results/**/bench/bench.log

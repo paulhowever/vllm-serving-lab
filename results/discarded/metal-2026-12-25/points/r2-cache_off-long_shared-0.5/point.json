@@ -1,0 +1,19 @@
+{
+  "id": "r2-cache_off-long_shared-0.5",
+  "block": "B2",
+  "config": "cache_off",
+  "set": "long_shared",
+  "level": 0.5,
+  "repeat": 2,
+  "offered_per_s": 0.8,
+  "scheduled": 36,
+  "sent": 36,
+  "schedule_sha256": "9840438bf157f297dc5192f160dfd8e2eb5bdcdb5022de1ccc8cb88710f94f47",
+  "window_s": [
+    5.0,
+    45.0
+  ],
+  "completed_per_s": 0.65,
+  "server_start": 6,
+  "recorded_at": "2026-12-25T20:50:41+00:00"
+}

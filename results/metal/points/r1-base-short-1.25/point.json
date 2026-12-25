@@ -5,15 +5,15 @@
   "set": "short",
   "level": 1.25,
   "repeat": 1,
-  "offered_per_s": 2.0,
-  "scheduled": 90,
-  "sent": 90,
-  "schedule_sha256": "a214ab7836dcea99dccb6c746bf5bd052d711e07edbcc19b10a557ca31a45aa5",
+  "offered_per_s": 2.166666666666667,
+  "scheduled": 98,
+  "sent": 98,
+  "schedule_sha256": "21d792c27d826d2f02418161cc2933d63d88d7f9dbb710ff37461570d6067bf1",
   "window_s": [
     5.0,
     45.0
   ],
-  "completed_per_s": 1.55,
+  "completed_per_s": 1.8,
   "server_start": 3,
-  "recorded_at": "2026-12-25T20:40:46+00:00"
+  "recorded_at": "2026-12-25T22:25:35+00:00"
 }

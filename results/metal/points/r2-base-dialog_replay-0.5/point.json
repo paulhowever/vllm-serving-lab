@@ -5,15 +5,15 @@
   "set": "dialog_replay",
   "level": 0.5,
   "repeat": 2,
-  "offered_per_s": 0.7333333333333333,
-  "scheduled": 33,
-  "sent": 33,
-  "schedule_sha256": "6a8d875e19bef253f009550862b3d095c5d8bc9922d8f3d314c61da96f1b7955",
+  "offered_per_s": 0.9583333333333334,
+  "scheduled": 43,
+  "sent": 43,
+  "schedule_sha256": "e6f759f1e2b04e63e7f8341def980229c0cd4db79075c38f6fb374370799a507",
   "window_s": [
     5.0,
     45.0
   ],
-  "completed_per_s": 0.65,
+  "completed_per_s": 0.875,
   "server_start": 5,
-  "recorded_at": "2026-12-25T20:44:35+00:00"
+  "recorded_at": "2026-12-25T22:33:36+00:00"
 }

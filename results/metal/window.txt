@@ -1,0 +1,44 @@
+== start 2026-12-26 01:11:13
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=23330915)	58%; charging; 1:19 remaining present: true
+System-wide memory free percentage: 74%
+ 1:11  up 14:08, 2 users, load averages: 2.66 2.83 3.02
+containers, UTC start times (names left out):
+  2026-12-25T22:10:45
+  2026-12-25T22:10:45
+  2026-12-25T22:10:45
+  2026-12-25T22:11:01
+  2026-12-25T21:37:28
+  2026-12-25T20:23:02
+  2026-12-25T20:23:02
+  2026-12-25T20:23:02
+newest images, creation times (names left out):
+  2026-12-26 01:10:17 +0300
+  2026-12-26 01:10:17 +0300
+  2026-12-26 01:10:17 +0300
+  2026-12-26 00:08:15 +0300
+  2026-12-25 23:24:14 +0300
+models loaded in Ollama:
+  none
+== end 2026-12-26 01:50:04
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=23330915)	90%; charging; 0:34 remaining present: true
+System-wide memory free percentage: 65%
+ 1:50  up 14:47, 2 users, load averages: 2.65 2.65 2.55
+containers, UTC start times (names left out):
+  2026-12-25T22:10:45
+  2026-12-25T22:10:45
+  2026-12-25T22:10:45
+  2026-12-25T22:11:01
+  2026-12-25T21:37:28
+  2026-12-25T20:23:02
+  2026-12-25T20:23:02
+  2026-12-25T20:23:02
+newest images, creation times (names left out):
+  2026-12-26 01:10:17 +0300
+  2026-12-26 01:10:17 +0300
+  2026-12-26 01:10:17 +0300
+  2026-12-26 00:08:15 +0300
+  2026-12-25 23:24:14 +0300
+models loaded in Ollama:
+  none

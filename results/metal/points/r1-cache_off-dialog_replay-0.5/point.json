@@ -1,0 +1,19 @@
+{
+  "id": "r1-cache_off-dialog_replay-0.5",
+  "block": "B2",
+  "config": "cache_off",
+  "set": "dialog_replay",
+  "level": 0.5,
+  "repeat": 1,
+  "offered_per_s": 0.9583333333333334,
+  "scheduled": 43,
+  "sent": 43,
+  "schedule_sha256": "e6f759f1e2b04e63e7f8341def980229c0cd4db79075c38f6fb374370799a507",
+  "window_s": [
+    5.0,
+    45.0
+  ],
+  "completed_per_s": 0.875,
+  "server_start": 2,
+  "recorded_at": "2026-12-25T22:18:05+00:00"
+}

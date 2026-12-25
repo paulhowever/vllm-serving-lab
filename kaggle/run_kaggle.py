@@ -23,10 +23,12 @@ WORK = Path(os.environ.get("VLAB_WORK", "/tmp/vlab"))
 OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
 
 STARTED = time.monotonic()
-# Everything together stays inside 4.5 hours of the card: installing, measuring, the report and the archive.
+# Everything together stays inside what is left of 4.5 hours of the card after two failed starts:
+# installing, measuring, the report and the archive. SESSION_S is also the --timeout of the push.
+SESSION_S = 15500
 INSTALL_S = 1800  # one installation step
 PAUSE_S = 20  # before a step is tried again
-HARD_STOP_S = 15000  # from the start of this script: the measurement is cut here. 4.5 hours less one failed start
+HARD_STOP_S = 14800  # from the start of this script: the measurement is cut here
 GRACE_S = 90  # to stop the server and write what is left
 REPORT_S = 300
 
@@ -84,7 +86,11 @@ def install(*command: str, attempts: int = 4) -> None:
             time.sleep(PAUSE_S)
 
 
-def check_network(urls: list[str], attempts: int = 6) -> None:
+def card() -> str:
+    return subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=True).stdout
+
+
+def check_network(urls: list[str], attempts: int = 3) -> None:
     """Every host of the installation answers, or the session ends here instead of using up the card."""
     for url in urls:
         for attempt in range(attempts):
@@ -132,6 +138,9 @@ def main() -> None:
 
     dry = os.environ.get("VLAB_DRY_RUN") == "1"
     if not dry:
+        smi = card()  # first of all: even a session that fails later shows its card
+        print(smi, flush=True)
+        build = choose_build(smi)
         check_network(HOSTS)
     uv = [shutil.which("uv") or ""]
     if not uv[0]:
@@ -145,9 +154,6 @@ def main() -> None:
     if dry:
         finish(out, python, "plans/t4.yaml", "--dry-run")
     else:
-        smi = subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=True).stdout
-        print(smi, flush=True)
-        build = choose_build(smi)
         venv = WORK / "vllm"
         run(*uv, "venv", "--quiet", "--python", "3.12", str(venv))
         index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"

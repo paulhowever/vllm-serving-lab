@@ -2,19 +2,19 @@
   "config": "base",
   "sets": {
     "dialog_replay": {
-      "capacity_per_s": 1.4666666666666666,
+      "capacity_per_s": 1.9166666666666667,
       "concurrency": 8
     },
     "long_shared": {
-      "capacity_per_s": 1.6,
+      "capacity_per_s": 1.7333333333333334,
       "concurrency": 8
     },
     "long_unique": {
-      "capacity_per_s": 0.7333333333333333,
+      "capacity_per_s": 0.9333333333333333,
       "concurrency": 8
     },
     "short": {
-      "capacity_per_s": 1.6,
+      "capacity_per_s": 1.7333333333333334,
       "concurrency": 8
     }
   }
