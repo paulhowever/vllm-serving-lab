@@ -12,6 +12,8 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -23,7 +25,8 @@ OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
 STARTED = time.monotonic()
 # Everything together stays inside 4.5 hours of the card: installing, measuring, the report and the archive.
 INSTALL_S = 1800  # one installation step
-HARD_STOP_S = 15300  # 4.25 hours from the start of this script: the measurement is cut here
+PAUSE_S = 20  # before a step is tried again
+HARD_STOP_S = 15000  # from the start of this script: the measurement is cut here. 4.5 hours less one failed start
 GRACE_S = 90  # to stop the server and write what is left
 REPORT_S = 300
 
@@ -31,6 +34,12 @@ REPORT_S = 300
 # CUDA 12.9 binaries (docs/getting_started/installation/gpu.cuda.inc.md of the 0.35.0 tag).
 NEW = {"vllm": "0.35.0", "backend": "cu130", "min_driver": 580}
 OLD = {"vllm": "0.32.0", "backend": "cu129", "min_driver": 525}
+
+
+HOSTS = [
+    "https://pypi.org/simple/", "https://files.pythonhosted.org/", "https://wheels.vllm.ai/",
+    "https://download.pytorch.org/whl/", "https://huggingface.co/",
+]
 
 
 def choose_build(nvidia_smi: str) -> dict:
@@ -62,6 +71,37 @@ def run(*command: str, timeout: float | None = None, **env: str) -> None:
         raise subprocess.CalledProcessError(code, command)
 
 
+def install(*command: str, attempts: int = 4) -> None:
+    """A step that downloads: one lost connection must not end the session."""
+    for attempt in range(1, attempts + 1):
+        try:
+            # Few connections at once and patient ones.
+            return run(*command, UV_CONCURRENT_DOWNLOADS="8", UV_HTTP_TIMEOUT="120", UV_HTTP_RETRIES="8")
+        except subprocess.CalledProcessError:
+            if attempt == attempts:
+                raise
+            print(f"attempt {attempt} failed, again in {PAUSE_S} s", flush=True)
+            time.sleep(PAUSE_S)
+
+
+def check_network(urls: list[str], attempts: int = 6) -> None:
+    """Every host of the installation answers, or the session ends here instead of using up the card."""
+    for url in urls:
+        for attempt in range(attempts):
+            try:
+                urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=15).close()
+            except urllib.error.HTTPError:
+                pass  # any answer will do
+            except OSError as error:
+                print(f"no answer from {url}: {error}", flush=True)
+                if attempt == attempts - 1:
+                    raise SystemExit(f"no network: {url} does not answer") from error
+                time.sleep(PAUSE_S)
+                continue
+            print(f"reachable: {url}", flush=True)
+            break
+
+
 def finish(out: Path, python: str, *arguments: str, stop_after_s: float = HARD_STOP_S, **env: str) -> None:
     """Measure, then pack whatever was saved, also after a failure: the hour of the card is already spent."""
     failed = []
@@ -91,13 +131,15 @@ def main() -> None:
     os.chdir(lab)
 
     dry = os.environ.get("VLAB_DRY_RUN") == "1"
+    if not dry:
+        check_network(HOSTS)
     uv = [shutil.which("uv") or ""]
     if not uv[0]:
-        run(sys.executable, "-m", "pip", "install", "--quiet", "uv==0.12.17")
+        install(sys.executable, "-m", "pip", "install", "--quiet", "uv==0.12.17")
         uv = [sys.executable, "-m", "uv"]
-    run(*uv, "sync", "--quiet", "--frozen", "--no-dev", "--python", "3.12")
+    install(*uv, "sync", "--quiet", "--frozen", "--no-dev", "--python", "3.12")
     python = str(lab / ".venv/bin/python")
-    run(python, "-m", "vlab.fetch_tokenizer")
+    install(python, "-m", "vlab.fetch_tokenizer")
     out = OUT / ("dry-run" if dry else "nvidia-t4")
 
     if dry:
@@ -109,7 +151,7 @@ def main() -> None:
         venv = WORK / "vllm"
         run(*uv, "venv", "--quiet", "--python", "3.12", str(venv))
         index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"
-        run(
+        install(
             *uv, "pip", "install", "--quiet", "--python", str(venv / "bin/python"), f"vllm=={build['vllm']}",
             "--extra-index-url", index, f"--torch-backend={build['backend']}",
         )

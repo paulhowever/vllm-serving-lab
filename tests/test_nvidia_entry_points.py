@@ -66,6 +66,23 @@ def test_everything_fits_into_four_and_a_half_hours():
     assert run_kaggle.HARD_STOP_S + run_kaggle.GRACE_S + run_kaggle.REPORT_S + 300 <= 4.5 * 3600
 
 
+def test_an_installation_step_is_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_kaggle, "PAUSE_S", 0)
+    flaky = tmp_path / "flaky"
+    flaky.write_text('#!/bin/sh\necho x >> "$1"\n[ $(wc -l < "$1") -ge 3 ]\n')
+    flaky.chmod(0o755)
+    run_kaggle.install(str(flaky), str(tmp_path / "count"))
+    assert (tmp_path / "count").read_text().count("x") == 3
+    with pytest.raises(subprocess.CalledProcessError):
+        run_kaggle.install("false")
+
+
+def test_no_network_ends_the_session_early_and_names_the_host(monkeypatch, capsys):
+    monkeypatch.setattr(run_kaggle, "PAUSE_S", 0)
+    with pytest.raises(SystemExit, match=r"127\.0\.0\.1:9"):
+        run_kaggle.check_network(["http://127.0.0.1:9/x"])
+
+
 def test_a_hanging_installation_is_stopped(monkeypatch):
     monkeypatch.setattr(run_kaggle, "INSTALL_S", 0.5)
     with pytest.raises(subprocess.TimeoutExpired):
