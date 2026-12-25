@@ -1,12 +1,17 @@
+import base64
+import io
 import json
 import re
 import subprocess
 import sys
 import time
+import urllib.request
+import zipfile
 from pathlib import Path
 
 import pytest
 import yaml
+from conftest import small
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT / "kaggle"))
@@ -54,8 +59,44 @@ def test_a_run_past_the_hard_stop_is_cut_and_still_packed(tmp_path):
     assert (tmp_path / "nvidia-t4.zip").exists()
 
 
-def test_the_hard_stop_is_the_budget_of_the_plan():
-    assert yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())["budget_s"] == run_kaggle.HARD_STOP_S
+def test_everything_fits_into_four_and_a_half_hours():
+    """Measuring stops first, then the report and the archive still have time."""
+    budget = yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())["budget_s"]
+    assert budget <= run_kaggle.HARD_STOP_S
+    assert run_kaggle.HARD_STOP_S + run_kaggle.GRACE_S + run_kaggle.REPORT_S + 300 <= 4.5 * 3600
+
+
+def test_a_hanging_installation_is_stopped(monkeypatch):
+    monkeypatch.setattr(run_kaggle, "INSTALL_S", 0.5)
+    with pytest.raises(subprocess.TimeoutExpired):
+        run_kaggle.run("sleep", "20")
+
+
+def test_the_bundle_holds_only_what_the_run_needs():
+    sys.path.insert(0, str(ROOT / "kaggle"))
+    import build
+
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(build.payload()))) as archive:
+        names = archive.namelist()
+    allowed = r"pyproject\.toml|uv\.lock|src/vlab/\w+\.py|plans/t4\.yaml|contract/sample\.requests\.jsonl"
+    assert [n for n in names if not re.fullmatch(allowed, n)] == []
+
+
+def test_a_terminated_run_stops_its_server_and_says_what_is_left(tmp_path):
+    plan = small()
+    plan["point"] = {"warmup_s": 1, "measure_s": 30, "timeout_s": 30}
+    (tmp_path / "plan.yaml").write_text(yaml.safe_dump(plan))
+    out = tmp_path / "run"
+    runner = subprocess.Popen([sys.executable, "-m", "vlab.runner", str(tmp_path / "plan.yaml"), "--out", str(out)])
+    deadline = time.monotonic() + 40
+    while not list(out.glob("schedules/*.json")) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    time.sleep(1)
+    runner.terminate()
+    assert runner.wait(timeout=20) != 0
+    assert (out / "run.json").exists()
+    with pytest.raises(OSError):
+        urllib.request.urlopen(f"http://127.0.0.1:{plan['engine']['port']}/health", timeout=2)
 
 
 def test_bundle_is_one_private_t4_script(tmp_path):

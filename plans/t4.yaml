@@ -27,7 +27,7 @@ max_rate_per_s: 60
 selfcheck: {duration_s: 30, limit_ms: 20}
 calibration: {config: base, concurrency: 32, warmup_s: 15, measure_s: 60, requests: 1500}
 seed: 20261225
-budget_s: 16200  # 4.5 hours
+budget_s: 15000  # with HARD_STOP_S of kaggle/run_kaggle.py everything ends inside 4.5 hours
 common:
   - --dtype
   - half

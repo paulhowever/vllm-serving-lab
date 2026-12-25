@@ -14,7 +14,9 @@ import http.client
 import itertools
 import json
 import random
+import signal
 import subprocess
+import sys
 import time
 import urllib.request
 from collections.abc import Iterator
@@ -402,6 +404,7 @@ def run_plan(plan: dict, out: Path, spent_s: float = 0.0) -> None:
 
 
 def main() -> None:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped by a signal"))  # `finally` then stops the server
     parser = argparse.ArgumentParser(description="Run a measurement plan and save raw results.")
     parser.add_argument("plan", type=Path)
     parser.add_argument("--out", type=Path, required=True)

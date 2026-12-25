@@ -21,7 +21,11 @@ WORK = Path(os.environ.get("VLAB_WORK", "/tmp/vlab"))
 OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
 
 STARTED = time.monotonic()
-HARD_STOP_S = 16200  # 4.5 hours for everything, installation included; the same number as in plans/t4.yaml
+# Everything together stays inside 4.5 hours of the card: installing, measuring, the report and the archive.
+INSTALL_S = 1800  # one installation step
+HARD_STOP_S = 15300  # 4.25 hours from the start of this script: the measurement is cut here
+GRACE_S = 90  # to stop the server and write what is left
+REPORT_S = 300
 
 # vLLM 0.35.0 is built for CUDA 13 and needs driver R580 or newer. 0.32.0 is the last release with
 # CUDA 12.9 binaries (docs/getting_started/installation/gpu.cuda.inc.md of the 0.35.0 tag).
@@ -42,7 +46,20 @@ def choose_build(nvidia_smi: str) -> dict:
 
 def run(*command: str, timeout: float | None = None, **env: str) -> None:
     print("+", " ".join(command), flush=True)
-    subprocess.run(command, check=True, env={**os.environ, **env}, timeout=timeout)
+    limit = timeout or INSTALL_S
+    process = subprocess.Popen(command, env={**os.environ, **env})
+    try:
+        code = process.wait(limit)
+    except subprocess.TimeoutExpired:
+        process.terminate()  # the runner stops its server on this signal
+        try:
+            process.wait(GRACE_S)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        raise
+    if code:
+        raise subprocess.CalledProcessError(code, command)
 
 
 def finish(out: Path, python: str, *arguments: str, stop_after_s: float = HARD_STOP_S, **env: str) -> None:
@@ -50,7 +67,7 @@ def finish(out: Path, python: str, *arguments: str, stop_after_s: float = HARD_S
     failed = []
     steps = (
         (["vlab.runner", *arguments, "--out", str(out)], max(1.0, stop_after_s)),
-        (["vlab.report", str(out)], 300),
+        (["vlab.report", str(out)], REPORT_S),
     )
     for step, limit in steps:
         try:

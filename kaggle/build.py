@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ["pyproject.toml", "uv.lock", "README.md", "src/vlab/*.py", "plans/*.yaml", "contract/*"]
+FILES = ["pyproject.toml", "uv.lock", "src/vlab/*.py", "plans/t4.yaml", "contract/sample.requests.jsonl"]
 
 
 def payload() -> str:
