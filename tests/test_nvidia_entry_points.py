@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -37,6 +38,24 @@ def test_a_failed_run_is_still_packed(tmp_path):
     with pytest.raises(SystemExit, match=r"vlab\.runner ended with code 1"):
         run_kaggle.finish(out, "false", "plans/t4.yaml")
     assert (tmp_path / "nvidia-t4.zip").exists()
+
+
+def test_a_run_past_the_hard_stop_is_cut_and_still_packed(tmp_path):
+    out = tmp_path / "nvidia-t4"
+    out.mkdir()
+    (out / "records.txt").write_text("saved before the stop")
+    slow = tmp_path / "slow"
+    slow.write_text('#!/bin/sh\n[ "$2" = vlab.runner ] && exec sleep 30\nexit 0\n')
+    slow.chmod(0o755)
+    started = time.monotonic()
+    with pytest.raises(SystemExit, match="stopped at the time limit"):
+        run_kaggle.finish(out, str(slow), "plans/t4.yaml", stop_after_s=1)
+    assert time.monotonic() - started < 10
+    assert (tmp_path / "nvidia-t4.zip").exists()
+
+
+def test_the_hard_stop_is_the_budget_of_the_plan():
+    assert yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())["budget_s"] == run_kaggle.HARD_STOP_S
 
 
 def test_bundle_is_one_private_t4_script(tmp_path):

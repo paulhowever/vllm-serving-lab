@@ -44,6 +44,11 @@ def test_a_finished_run_is_not_measured_twice(run_dir):
     assert {p: p.stat().st_mtime_ns for p in run_dir.rglob("records.jsonl.gz")} == before
 
 
+def test_time_spent_before_the_runner_counts(tmp_path):
+    run_plan(small(budget_s=100), tmp_path, spent_s=1000)
+    assert json.loads((tmp_path / "run.json").read_text())["done"] == []
+
+
 def test_the_budget_stops_between_points_and_names_what_is_left(tmp_path):
     run_plan(small(budget_s=0), tmp_path)
     state = json.loads((tmp_path / "run.json").read_text())

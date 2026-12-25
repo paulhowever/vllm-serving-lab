@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -18,6 +19,9 @@ PAYLOAD = ""
 
 WORK = Path(os.environ.get("VLAB_WORK", "/tmp/vlab"))
 OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
+
+STARTED = time.monotonic()
+HARD_STOP_S = 16200  # 4.5 hours for everything, installation included; the same number as in plans/t4.yaml
 
 # vLLM 0.35.0 is built for CUDA 13 and needs driver R580 or newer. 0.32.0 is the last release with
 # CUDA 12.9 binaries (docs/getting_started/installation/gpu.cuda.inc.md of the 0.35.0 tag).
@@ -36,17 +40,23 @@ def choose_build(nvidia_smi: str) -> dict:
     raise SystemExit(f"driver {driver} is too old for both vLLM builds")
 
 
-def run(*command: str, **env: str) -> None:
+def run(*command: str, timeout: float | None = None, **env: str) -> None:
     print("+", " ".join(command), flush=True)
-    subprocess.run(command, check=True, env={**os.environ, **env})
+    subprocess.run(command, check=True, env={**os.environ, **env}, timeout=timeout)
 
 
-def finish(out: Path, python: str, *arguments: str, **env: str) -> None:
+def finish(out: Path, python: str, *arguments: str, stop_after_s: float = HARD_STOP_S, **env: str) -> None:
     """Measure, then pack whatever was saved, also after a failure: the hour of the card is already spent."""
     failed = []
-    for step in (["vlab.runner", *arguments, "--out", str(out)], ["vlab.report", str(out)]):
+    steps = (
+        (["vlab.runner", *arguments, "--out", str(out)], max(1.0, stop_after_s)),
+        (["vlab.report", str(out)], 300),
+    )
+    for step, limit in steps:
         try:
-            run(python, "-m", *step, **env)
+            run(python, "-m", *step, timeout=limit, **env)
+        except subprocess.TimeoutExpired:
+            failed.append(f"{step[0]} was stopped at the time limit")
         except subprocess.CalledProcessError as error:
             failed.append(f"{step[0]} ended with code {error.returncode}")
     shutil.make_archive(str(out), "zip", out)
@@ -93,7 +103,11 @@ def main() -> None:
         (out / "vllm-packages.txt").write_text(freeze.stdout)
         # Kaggle gives two T4 cards, the plan is for one.
         env = {"VLAB_VLLM": str(venv / "bin/vllm"), "CUDA_VISIBLE_DEVICES": "0", "HF_HOME": str(WORK / "hf")}
-        finish(out, python, "plans/t4.yaml", "--engine", "kaggle", **env)
+        spent = time.monotonic() - STARTED
+        finish(
+            out, python, "plans/t4.yaml", "--engine", "kaggle", "--spent-s", f"{spent:.0f}",
+            stop_after_s=HARD_STOP_S - spent, **env,
+        )
 
 
 if __name__ == "__main__":

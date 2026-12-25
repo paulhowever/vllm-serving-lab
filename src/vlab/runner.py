@@ -390,13 +390,15 @@ def dry(plan: dict) -> dict:
     }
 
 
-def run_plan(plan: dict, out: Path) -> None:
+def run_plan(plan: dict, out: Path, spent_s: float = 0.0) -> None:
     out.mkdir(parents=True, exist_ok=True)
     saved = out / "plan.yaml"
     if saved.exists() and yaml.safe_load(saved.read_text()) != plan:
         raise ValueError(f"{out} holds results of another plan. Take a new folder")
     saved.write_text(yaml.safe_dump(plan, allow_unicode=True, sort_keys=False))
-    Run(plan, out).run()
+    run = Run(plan, out)
+    run.started -= spent_s
+    run.run()
 
 
 def main() -> None:
@@ -405,9 +407,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--engine", help="which entry of `engines` starts the server")
     parser.add_argument("--dry-run", action="store_true", help="the same plan, short, on the local stub")
+    parser.add_argument("--spent-s", type=float, default=0.0, help="seconds of the time budget already used")
     args = parser.parse_args()
     plan = yaml.safe_load(args.plan.read_text())
-    run_plan(dry(plan) if args.dry_run else choose_engine(plan, args.engine), args.out)
+    run_plan(dry(plan) if args.dry_run else choose_engine(plan, args.engine), args.out, args.spent_s)
 
 
 if __name__ == "__main__":
