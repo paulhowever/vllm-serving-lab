@@ -1,6 +1,6 @@
 # Состояние работы
 
-Обновлено 26.12.2026. Коммитов нет: ждут разрешения Павла. Числа со служебными метками собираются из `results/` командой `make report`.
+Обновлено 26.12.2026. Коммиты только локальные, на GitHub ничего не отправлено. Числа со служебными метками собираются из `results/` командой `make report`.
 
 ## Сделано, проверено, осталось
 
@@ -14,8 +14,8 @@
 | Сверка с `vllm bench serve` | [results/metal/crosscheck.json](results/metal/crosscheck.json) | в том же прогоне | — |
 | Helm chart | `chart/vllm`, [журнал](results/kind/kind-check.log) | `make kind-check`: 6 проверок, кластер удалён | запуск на узле с GPU |
 | Prometheus и Grafana | `compose.observability.yaml`, `observability/` | `make test`: имена метрик по образцу с vLLM 0.35.0; `make observability-check` на живом vLLM: [все 15 запросов вернули данные](results/observability/dashboard-check.json) | — |
-| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке | «да» Павла, затем `make kaggle-bundle KAGGLE_USER=<имя> && kaggle kernels push -p kaggle/build` |
-| NVIDIA на арендованной машине | `compose.nvidia.yaml` | план на заглушке: `make dry-run`; файл: `docker compose -f compose.nvidia.yaml config`. Сам контейнер не запускался | «да» Павла, затем `make setup && make nvidia-run` |
+| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке | выбранный путь; нужно отдельное «да» Павла на запуск, затем `make kaggle-bundle KAGGLE_USER=<имя> && kaggle kernels push -p kaggle/build` |
+| NVIDIA на арендованной машине | `compose.nvidia.yaml` | план на заглушке: `make dry-run`; файл: `docker compose -f compose.nvidia.yaml config`. Сам контейнер не запускался | запасной путь, сейчас не используется: `make setup && make nvidia-run` |
 | Диалоги первого проекта | набор `dialog_replay` | на образце контракта | прогон на `export/requests.v1.jsonl`, когда он появится |
 | Совместный прогон с n8n | `src/vlab/replay_server.py` | `make test`: запись и воспроизведение на заглушке | после прогона на T4 |
 | Независимое ревью кода и метода | раздел ниже | 7 находок P1, все исправлены, у каждой есть тест | — |
