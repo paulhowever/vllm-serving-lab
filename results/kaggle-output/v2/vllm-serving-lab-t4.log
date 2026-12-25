@@ -1,0 +1,14 @@
+[{"stream_name":"stdout","time":33.393046025,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stdout","time":85.408807721,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stdout","time":137.427609109,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stdout","time":189.443172505,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stdout","time":241.456510453,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stdout","time":293.470727289,"data":"no answer from https://pypi.org/simple/: \u003curlopen error [Errno -3] Temporary failure in name resolution\u003e\n"}
+,{"stream_name":"stderr","time":293.471087349,"data":"no network: https://pypi.org/simple/ does not answer\n"}
+,{"stream_name":"stderr","time":296.808605151,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":296.80864454,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":297.311885322,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":297.311918127,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":299.866705078,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":301.409246077,"data":"[NbConvertApp] Writing 492230 bytes to __results__.html\n"}
+]
