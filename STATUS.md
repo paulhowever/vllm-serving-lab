@@ -14,7 +14,7 @@
 | Сверка с `vllm bench serve` | [results/metal/crosscheck.json](results/metal/crosscheck.json) | в том же прогоне | — |
 | Helm chart | `chart/vllm`, [журнал](results/kind/kind-check.log) | `make kind-check`: 6 проверок, кластер удалён | запуск на узле с GPU |
 | Prometheus и Grafana | `compose.observability.yaml`, `observability/` | `make test`: имена метрик по образцу с vLLM 0.35.0; `make observability-check` на живом vLLM: [все 15 запросов вернули данные](results/observability/dashboard-check.json) | — |
-| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке | выбранный путь; нужно отдельное «да» Павла на запуск, затем `make kaggle-bundle KAGGLE_USER=<имя> && kaggle kernels push -p kaggle/build` |
+| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке: 28 точек из 28. 26.12 в 00:54 закрытый скрипт запущен на T4 с разрешения Павла, результата ещё нет | забрать результат, построить `make report-nvidia` |
 | NVIDIA на арендованной машине | `compose.nvidia.yaml` | план на заглушке: `make dry-run`; файл: `docker compose -f compose.nvidia.yaml config`. Сам контейнер не запускался | запасной путь, сейчас не используется: `make setup && make nvidia-run` |
 | Диалоги первого проекта | набор `dialog_replay` | на образце контракта | прогон на `export/requests.v1.jsonl`, когда он появится |
 | Совместный прогон с n8n | `src/vlab/replay_server.py` | `make test`: запись и воспроизведение на заглушке | после прогона на T4 |
