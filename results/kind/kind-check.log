@@ -1,0 +1,22 @@
+21:09:26Z $ docker build -q -f docker/mock.Dockerfile -t vlab-mock:1 .
+21:09:27Z $ kind create cluster --name vllm-lab --image … --wait 120s
+21:09:55Z $ kind load docker-image vlab-mock:1 --name vllm-lab
+21:09:57Z $ helm install lab chart/vllm -f chart/values-kind.yaml --wait --timeout 120s
+21:10:05Z PASS startup probe held the pod back while /health said 503 for 6 s: 7 s to Ready
+21:10:05Z PASS no restart during the start: 0 restarts
+21:10:05Z $ kubectl run caller --image=vlab-mock:1 --image-pull-policy=Never --restart=Never --command -- python -c …
+21:10:05Z $ kubectl wait --for=condition=Ready pod/caller --timeout=60s
+21:10:06Z $ helm upgrade lab chart/vllm -f chart/values-kind.yaml --set resources.requests.cpu=60m --wait --timeout 120s
+21:10:14Z PASS the upgrade replaced the pod while an answer was being streamed: lab-58d54fcb6b-dkktx -> lab-69b996d6cd-jckdk
+21:10:14Z $ kubectl wait --for=jsonpath={.status.phase}=Succeeded pod/caller --timeout=60s
+21:10:23Z PASS the answer in flight was finished by the stopping pod: {'events': 150, 'done': True, 'seconds': 15.1}
+21:10:23Z $ helm upgrade lab chart/vllm -f chart/values-kind.yaml --set image.tag=missing --wait --timeout 20s
+21:10:43Z PASS a broken upgrade failed and, as with one card, nobody serves: 0 ready
+21:10:43Z $ helm rollback lab --wait --timeout 120s
+21:10:51Z $ kubectl rollout status deployment/lab --timeout=60s
+21:10:51Z history: 1 superseded: Install complete; 2 superseded: Upgrade complete; 3 failed: Upgrade "lab" failed: resource Deployment/default/lab not ready. status: InProgress, message: Available: 0/1
+context deadline exceeded; 4 deployed: Rollback to 2
+21:10:51Z PASS rollback brought the working image back: vlab-mock:1, revision 4, ready again after 8 s
+21:10:51Z $ helm uninstall lab --wait
+21:10:51Z $ kind delete cluster --name vllm-lab
+21:10:52Z cluster deleted, result: PASS

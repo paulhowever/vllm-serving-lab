@@ -1,0 +1,19 @@
+{
+  "id": "r1-slots8-short-0.5",
+  "block": "B1",
+  "config": "slots8",
+  "set": "short",
+  "level": 0.5,
+  "repeat": 1,
+  "offered_per_s": 11.333333333333334,
+  "scheduled": 68,
+  "sent": 68,
+  "schedule_sha256": "b502e172929adc29832fe3b5c046a016f321ddcd22c1dc7b92ca520b933bca59",
+  "window_s": [
+    1.0,
+    6.0
+  ],
+  "completed_per_s": 11.6,
+  "server_start": 2,
+  "recorded_at": "2026-12-25T20:28:16+00:00"
+}

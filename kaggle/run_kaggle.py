@@ -1,0 +1,100 @@
+"""One Kaggle script: unpack the project, install the pinned vLLM, run plans/t4.yaml, save the results.
+
+`make kaggle-bundle` puts the project into PAYLOAD and writes kaggle/build/. This template has no payload
+and refuses to run by itself.
+"""
+
+import base64
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+PAYLOAD = ""
+
+WORK = Path(os.environ.get("VLAB_WORK", "/tmp/vlab"))
+OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
+
+# vLLM 0.35.0 is built for CUDA 13 and needs driver R580 or newer. 0.32.0 is the last release with
+# CUDA 12.9 binaries (docs/getting_started/installation/gpu.cuda.inc.md of the 0.35.0 tag).
+NEW = {"vllm": "0.35.0", "backend": "cu130", "min_driver": 580}
+OLD = {"vllm": "0.32.0", "backend": "cu129", "min_driver": 525}
+
+
+def choose_build(nvidia_smi: str) -> dict:
+    match = re.search(r"Driver Version:\s*(\d+)", nvidia_smi)
+    if not match:
+        raise SystemExit("nvidia-smi shows no driver: turn on the T4 accelerator")
+    driver = int(match[1])
+    for build in (NEW, OLD):
+        if driver >= build["min_driver"]:
+            return build
+    raise SystemExit(f"driver {driver} is too old for both vLLM builds")
+
+
+def run(*command: str, **env: str) -> None:
+    print("+", " ".join(command), flush=True)
+    subprocess.run(command, check=True, env={**os.environ, **env})
+
+
+def finish(out: Path, python: str, *arguments: str, **env: str) -> None:
+    """Measure, then pack whatever was saved, also after a failure: the hour of the card is already spent."""
+    failed = []
+    for step in (["vlab.runner", *arguments, "--out", str(out)], ["vlab.report", str(out)]):
+        try:
+            run(python, "-m", *step, **env)
+        except subprocess.CalledProcessError as error:
+            failed.append(f"{step[0]} ended with code {error.returncode}")
+    shutil.make_archive(str(out), "zip", out)
+    print(f"results: {out}.zip", flush=True)
+    if failed:
+        raise SystemExit("; ".join(failed))
+
+
+def main() -> None:
+    if not PAYLOAD:
+        raise SystemExit("no project inside: build the script with `make kaggle-bundle`")
+    lab = WORK / "lab"
+    lab.mkdir(parents=True, exist_ok=True)
+    zipfile.ZipFile(io.BytesIO(base64.b64decode(PAYLOAD))).extractall(lab)
+    os.chdir(lab)
+
+    dry = os.environ.get("VLAB_DRY_RUN") == "1"
+    uv = [shutil.which("uv") or ""]
+    if not uv[0]:
+        run(sys.executable, "-m", "pip", "install", "--quiet", "uv==0.12.17")
+        uv = [sys.executable, "-m", "uv"]
+    run(*uv, "sync", "--quiet", "--frozen", "--no-dev", "--python", "3.12")
+    python = str(lab / ".venv/bin/python")
+    run(python, "-m", "vlab.fetch_tokenizer")
+    out = OUT / ("dry-run" if dry else "nvidia-t4")
+
+    if dry:
+        finish(out, python, "plans/t4.yaml", "--dry-run")
+    else:
+        smi = subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=True).stdout
+        print(smi, flush=True)
+        build = choose_build(smi)
+        venv = WORK / "vllm"
+        run(*uv, "venv", "--quiet", "--python", "3.12", str(venv))
+        index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"
+        run(
+            *uv, "pip", "install", "--quiet", "--python", str(venv / "bin/python"), f"vllm=={build['vllm']}",
+            "--extra-index-url", index, f"--torch-backend={build['backend']}",
+        )
+        out.mkdir(parents=True, exist_ok=True)
+        freeze = subprocess.run(
+            [*uv, "pip", "freeze", "--python", str(venv / "bin/python")], capture_output=True, text=True, check=True
+        )
+        (out / "vllm-packages.txt").write_text(freeze.stdout)
+        # Kaggle gives two T4 cards, the plan is for one.
+        env = {"VLAB_VLLM": str(venv / "bin/vllm"), "CUDA_VISIBLE_DEVICES": "0", "HF_HOME": str(WORK / "hf")}
+        finish(out, python, "plans/t4.yaml", "--engine", "kaggle", **env)
+
+
+if __name__ == "__main__":
+    main()

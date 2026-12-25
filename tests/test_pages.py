@@ -1,0 +1,58 @@
+"""The README holds no number of its own: every one is filled in from saved raw results."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from vlab.pages import fill, stale
+from vlab.report import load_run, render, summary
+from vlab.runner import read_gz
+
+ROOT = Path(__file__).parent.parent
+SAVED = sorted(p.parent for p in ROOT.glob("results/*/run.json"))
+
+
+def test_numbers_and_tables_are_filled_from_the_run(run_dir):
+    text = (
+        "TTFT <!-- vlab run:point:short:base:0.5:ttft_s:p95 -->?<!-- /vlab --> с\n"
+        "<!-- vlab run:limits -->\nold\n<!-- /vlab -->\n"
+    )
+    done = fill(text, run_dir.parent, {"run": run_dir})
+    point = next(p for p in load_run(run_dir)["points"] if p["level"] == 0.5)
+    expected = f"{point['client']['ttft_s']['p95']:.2f}".replace(".", ",")
+    assert f"-->{expected}<!--" in done
+    assert "| Набор | Настройка |" in done and "old" not in done
+    assert fill(done, run_dir.parent, {"run": run_dir}) == done
+
+
+def test_a_changed_number_is_caught(run_dir):
+    good = fill("<!-- vlab run:capacity:short -->?<!-- /vlab -->", run_dir.parent, {"run": run_dir})
+    assert stale(good, run_dir.parent, {"run": run_dir}) == []
+    assert stale(good.replace("-->2", "-->9"), run_dir.parent, {"run": run_dir}) == ["run:capacity:short"]
+
+
+def test_an_unknown_mark_is_an_error(run_dir):
+    with pytest.raises(KeyError):
+        fill("<!-- vlab run:nonsense -->?<!-- /vlab -->", run_dir.parent, {"run": run_dir})
+
+
+@pytest.mark.parametrize("page", ["README.md", "STATUS.md"])
+def test_page_agrees_with_the_saved_results(page):
+    text = (ROOT / page).read_text()
+    assert "<!-- vlab " in text
+    assert stale(text, ROOT / "results") == []
+
+
+@pytest.mark.parametrize("folder", SAVED, ids=lambda p: p.name)
+def test_saved_reports_agree_with_their_raw_records(folder):
+    run = load_run(folder)
+    assert (folder / "report.md").read_text() == render(run)
+    assert json.loads((folder / "summary.json").read_text()) == json.loads(json.dumps(summary(run)))
+
+
+def test_no_saved_file_names_a_home_folder():
+    saved = [p for p in ROOT.glob("results/**/*") if p.is_file() and "logs" not in p.parts and p.name != "bench.log"]
+    texts = {p: read_gz(p) if p.suffix == ".gz" else p.read_text() for p in [*saved, *ROOT.glob("tests/data/*")]}
+    assert [str(p) for p, text in texts.items() if re.search(r"/(Users|home)/\w", text)] == []

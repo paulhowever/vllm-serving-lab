@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "vllm.name" . }}
+  labels: {{- include "vllm.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.rollout.maxSurge }}
+      maxUnavailable: {{ .Values.rollout.maxUnavailable }}
+  selector:
+    matchLabels: {{- include "vllm.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "vllm.labels" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ add .Values.shutdown.preStopSeconds .Values.shutdown.drainSeconds .Values.shutdown.marginSeconds }}
+      {{- with .Values.runtimeClassName }}
+      runtimeClassName: {{ . }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: vllm
+          image: {{ include "vllm.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            {{- if .Values.argsOverride }}
+            {{- toYaml .Values.argsOverride | nindent 12 }}
+            {{- else }}
+            - --port=8000
+            - --model={{ .Values.model.name }}
+            - --revision={{ .Values.model.revision }}
+            - --dtype={{ .Values.model.dtype }}
+            - --max-model-len={{ .Values.model.maxModelLen }}
+            - --gpu-memory-utilization={{ .Values.model.gpuMemoryUtilization }}
+            - --{{ if not .Values.engine.prefixCaching }}no-{{ end }}enable-prefix-caching
+            - --max-num-batched-tokens={{ .Values.engine.maxNumBatchedTokens }}
+            - --max-num-seqs={{ .Values.engine.maxNumSeqs }}
+            - --enable-prompt-tokens-details
+            - --shutdown-timeout={{ .Values.shutdown.drainSeconds }}
+            {{- end }}
+          ports:
+            - {name: http, containerPort: 8000}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            {{- toYaml .Values.probes.startup | nindent 12 }}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          lifecycle:
+            preStop:
+              sleep: {seconds: {{ .Values.shutdown.preStopSeconds }}}
+          resources:
+            requests: {{- toYaml .Values.resources.requests | nindent 14 }}
+            limits:
+              {{- toYaml .Values.resources.limits | nindent 14 }}
+              {{- if .Values.gpu.enabled }}
+              {{ .Values.gpu.resource }}: {{ .Values.gpu.count }}
+              {{- end }}
+          volumeMounts:
+            - {name: cache, mountPath: /root/.cache/huggingface}
+            - {name: shm, mountPath: /dev/shm}
+      volumes:
+        - name: cache
+          {{- if .Values.cache.existingClaim }}
+          persistentVolumeClaim: {claimName: {{ .Values.cache.existingClaim }}}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 2Gi}

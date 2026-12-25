@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dialog-expected/1.0",
+  "title": "What a correct outcome of one dialogue turn is. For scoring only: never shown to the agent or the model",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "scenario_id",
+    "turn",
+    "route"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "turn": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "route": {
+      "enum": [
+        "new_lead",
+        "tariff_answer",
+        "renewal",
+        "meeting",
+        "handoff",
+        "opt_out"
+      ]
+    },
+    "answer_checks": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "expected_state": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": true
+}

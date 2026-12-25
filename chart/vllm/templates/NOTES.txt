@@ -1,0 +1,6 @@
+Ready when the pod is Ready (the model is downloaded first):
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "vllm.name" . }}
+
+Roll back to the previous revision:
+  helm -n {{ .Release.Namespace }} history {{ .Release.Name }}
+  helm -n {{ .Release.Namespace }} rollback {{ .Release.Name }} --wait

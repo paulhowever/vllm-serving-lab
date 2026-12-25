@@ -1,0 +1,13 @@
+{
+  "config": "base",
+  "sets": {
+    "dialog_replay": {
+      "capacity_per_s": 22.666666666666668,
+      "concurrency": 16
+    },
+    "short": {
+      "capacity_per_s": 22.666666666666668,
+      "concurrency": 16
+    }
+  }
+}

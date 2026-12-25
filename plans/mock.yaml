@@ -1,0 +1,25 @@
+# Dry run of the whole chain against the SSE stub. Capacity is set by the stub itself:
+# 4 slots / (0.05 s + 127 * 0.001 s) = 22.6 requests per second, 8 slots give twice as much.
+name: mock
+platform: mock
+label: "SSE-заглушка, модели нет"
+model: mock
+engine:
+  launcher: process
+  command: ["{python}", -m, vlab.mock_server, --port, "{port}", --ttft-ms, "50", --tpot-ms, "1"]
+  port: 18097
+  ready_timeout_s: 20
+limits: {ttft_s: 0.5, tpot_s: 0.045, error_share: 0.01}
+point: {warmup_s: 1, measure_s: 5, timeout_s: 30}
+max_rate_per_s: 60
+selfcheck: {duration_s: 4, limit_ms: 20}
+calibration: {config: base, concurrency: 16, warmup_s: 1, measure_s: 3}
+seed: 20261225
+budget_s: 600
+configs:
+  base: [--slots, "4"]
+  slots8: [--slots, "8"]
+blocks:
+  - {name: B1, configs: [base, slots8], sets: [short], levels: [0.5, 1.25], repeats: 2}
+  - {name: B2, configs: [base], sets: [dialog_replay], levels: [0.5], repeats: 1}
+dialog_export: contract/sample.requests.jsonl

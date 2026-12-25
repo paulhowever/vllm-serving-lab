@@ -1,0 +1,74 @@
+[
+  {
+    "id": "r1-base-short-1.25",
+    "block": "B1",
+    "config": "base",
+    "set": "short",
+    "level": 1.25,
+    "repeat": 1
+  },
+  {
+    "id": "r1-base-short-0.5",
+    "block": "B1",
+    "config": "base",
+    "set": "short",
+    "level": 0.5,
+    "repeat": 1
+  },
+  {
+    "id": "r1-base-dialog_replay-0.5",
+    "block": "B2",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 1
+  },
+  {
+    "id": "r1-slots8-short-0.5",
+    "block": "B1",
+    "config": "slots8",
+    "set": "short",
+    "level": 0.5,
+    "repeat": 1
+  },
+  {
+    "id": "r1-slots8-short-1.25",
+    "block": "B1",
+    "config": "slots8",
+    "set": "short",
+    "level": 1.25,
+    "repeat": 1
+  },
+  {
+    "id": "r2-slots8-short-0.5",
+    "block": "B1",
+    "config": "slots8",
+    "set": "short",
+    "level": 0.5,
+    "repeat": 2
+  },
+  {
+    "id": "r2-slots8-short-1.25",
+    "block": "B1",
+    "config": "slots8",
+    "set": "short",
+    "level": 1.25,
+    "repeat": 2
+  },
+  {
+    "id": "r2-base-short-1.25",
+    "block": "B1",
+    "config": "base",
+    "set": "short",
+    "level": 1.25,
+    "repeat": 2
+  },
+  {
+    "id": "r2-base-short-0.5",
+    "block": "B1",
+    "config": "base",
+    "set": "short",
+    "level": 0.5,
+    "repeat": 2
+  }
+]

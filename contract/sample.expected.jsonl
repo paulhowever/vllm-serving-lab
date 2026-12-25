@@ -1,0 +1,2 @@
+{"schema_version": "1.0", "scenario_id": "renewal-seats-up-001", "turn": 1, "route": "renewal", "answer_checks": [{"kind": "asks_confirmation"}, {"kind": "quotes_price_for_seats", "seats": 14}], "expected_state": {"renewals": 0}}
+{"schema_version": "1.0", "scenario_id": "renewal-seats-up-001", "turn": 2, "route": "renewal", "answer_checks": [{"kind": "confirms_only_after_crm_record"}], "expected_state": {"renewals": 1, "seats": 14}}

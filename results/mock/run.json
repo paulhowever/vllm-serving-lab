@@ -1,0 +1,15 @@
+{
+  "finished_at": "2026-12-25T20:28:50+00:00",
+  "done": [
+    "r1-base-short-1.25",
+    "r1-base-short-0.5",
+    "r1-base-dialog_replay-0.5",
+    "r1-slots8-short-0.5",
+    "r1-slots8-short-1.25",
+    "r2-slots8-short-0.5",
+    "r2-slots8-short-1.25",
+    "r2-base-short-1.25",
+    "r2-base-short-0.5"
+  ],
+  "not_done": []
+}

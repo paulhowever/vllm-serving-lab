@@ -1,0 +1,24 @@
+{
+  "recorded_at": "2026-12-25T20:27:39+00:00",
+  "platform": "mock",
+  "engine": {
+    "name": "sse-mock",
+    "version": null,
+    "served_model": "mock",
+    "max_model_len": null
+  },
+  "model": "mock",
+  "revision": null,
+  "nvidia_smi": null,
+  "gpu": null,
+  "chip": "Apple M5",
+  "memory_bytes": 17179869184,
+  "cpu_count": 10,
+  "os": "Darwin 27.0.0 arm64",
+  "python": "3.12.14",
+  "packages": {
+    "aiohttp": "3.14.5",
+    "tokenizers": "0.23.3"
+  },
+  "commands": {}
+}

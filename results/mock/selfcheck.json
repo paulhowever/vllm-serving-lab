@@ -1,0 +1,51 @@
+{
+  "verified_rate_per_s": 30.0,
+  "tried": [
+    {
+      "rate_per_s": 180,
+      "duration_s": 4,
+      "requests": 722,
+      "ok": 722,
+      "events": 93138,
+      "peak_in_flight": 263,
+      "send_lag_ms": {
+        "p50": 0.15939027070999146,
+        "p95": 2.551101019707863
+      },
+      "event_delay_ms": {
+        "p50": 0.060874997870996594,
+        "p95": 1.3566910489316788
+      },
+      "ttft_excess_ms": {
+        "p50": 1.0586568263533935,
+        "p95": 25.026683288888353
+      },
+      "planned_rate_per_s": 60,
+      "limit_ms": 20,
+      "passed": false
+    },
+    {
+      "rate_per_s": 90.0,
+      "duration_s": 4,
+      "requests": 360,
+      "ok": 360,
+      "events": 46440,
+      "peak_in_flight": 141,
+      "send_lag_ms": {
+        "p50": 0.12400124614941888,
+        "p95": 0.631281613459578
+      },
+      "event_delay_ms": {
+        "p50": 0.043416999687906355,
+        "p95": 0.13162709801690664
+      },
+      "ttft_excess_ms": {
+        "p50": 0.690566829143785,
+        "p95": 2.5617182480345893
+      },
+      "planned_rate_per_s": 30.0,
+      "limit_ms": 20,
+      "passed": true
+    }
+  ]
+}

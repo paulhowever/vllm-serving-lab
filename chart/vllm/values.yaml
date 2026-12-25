@@ -1,0 +1,58 @@
+image:
+  repository: vllm/vllm-openai
+  tag: v0.35.0
+  digest: sha256:626d4b152473e627bf5e90e91e4e37a654e9e3701c27926e89acec55a6cc3c56
+  pullPolicy: IfNotPresent
+
+model:
+  name: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  dtype: half
+  maxModelLen: 4096
+  gpuMemoryUtilization: "0.9"
+
+# The base configuration of plans/t4.yaml. The plan compares the first two settings.
+engine:
+  prefixCaching: true
+  maxNumBatchedTokens: 2048
+  # Requests above this number wait in the queue instead of slowing down everybody else.
+  maxNumSeqs: 32
+
+# Replaces all vLLM arguments. Only for the stub on a cluster without a GPU.
+argsOverride: []
+
+gpu:
+  enabled: true
+  resource: nvidia.com/gpu
+  count: 1
+
+resources:
+  requests: {cpu: "2", memory: 8Gi}
+  limits: {memory: 14Gi}
+
+nodeSelector: {}
+tolerations:
+  - {key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}
+runtimeClassName: ""
+
+# One card holds one server, so the old pod has to leave before the new one starts.
+rollout: {maxSurge: 0, maxUnavailable: 1}
+
+probes:
+  # Download, load and warm-up of the model: up to 20 minutes before the pod is restarted.
+  startup: {periodSeconds: 10, failureThreshold: 120}
+  readiness: {periodSeconds: 5, failureThreshold: 2, timeoutSeconds: 3}
+  liveness: {periodSeconds: 20, failureThreshold: 3, timeoutSeconds: 5}
+
+shutdown:
+  # The endpoint is removed while the pod still accepts requests, then open answers are finished.
+  preStopSeconds: 5
+  # vLLM's own --shutdown-timeout. Its default is 0: open answers are cut at once.
+  drainSeconds: 60
+  marginSeconds: 15
+
+cache:
+  # A claim keeps the model between restarts. Empty: downloaded again by every new pod.
+  existingClaim: ""
+
+service: {type: ClusterIP, port: 8000}

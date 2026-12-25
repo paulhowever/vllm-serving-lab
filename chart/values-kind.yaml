@@ -1,0 +1,9 @@
+# The SSE stub in place of vLLM on a local kind cluster: no GPU, no model.
+image: {repository: vlab-mock, tag: "1", digest: "", pullPolicy: Never}
+argsOverride: [--port=8000, --ttft-ms=200, --tpot-ms=100, --startup-s=6, --shutdown-timeout=60]
+gpu: {enabled: false}
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}
+probes:
+  startup: {periodSeconds: 1, failureThreshold: 60}
