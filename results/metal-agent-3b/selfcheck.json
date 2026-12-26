@@ -1,0 +1,28 @@
+{
+  "verified_rate_per_s": 20,
+  "tried": [
+    {
+      "rate_per_s": 60,
+      "duration_s": 30,
+      "requests": 1788,
+      "ok": 1788,
+      "events": 230652,
+      "peak_in_flight": 109,
+      "send_lag_ms": {
+        "p50": 0.13963517267256975,
+        "p95": 0.3159494863211878
+      },
+      "event_delay_ms": {
+        "p50": 0.06208299600984901,
+        "p95": 0.09858399753284175
+      },
+      "ttft_excess_ms": {
+        "p50": 0.5358323855034486,
+        "p95": 1.5372667538031182
+      },
+      "planned_rate_per_s": 20,
+      "limit_ms": 20,
+      "passed": true
+    }
+  ]
+}

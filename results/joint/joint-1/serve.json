@@ -1,0 +1,21 @@
+{
+  "config": "base",
+  "arguments": [
+    "--model",
+    "mlx-community/Qwen2.5-3B-Instruct-4bit",
+    "--revision",
+    "4f83f8f146fdf28b512a06562b671d7af4fab457",
+    "--dtype",
+    "half",
+    "--max-model-len",
+    "4096",
+    "--gpu-memory-utilization",
+    "0.45",
+    "--max-num-seqs",
+    "8",
+    "--enable-prompt-tokens-details",
+    "--enable-prefix-caching",
+    "--max-num-batched-tokens",
+    "2048"
+  ]
+}

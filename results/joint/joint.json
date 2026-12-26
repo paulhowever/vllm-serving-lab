@@ -1,0 +1,6 @@
+{
+  "warmup_calls": 64,
+  "calls_per_repeat": 240,
+  "levels": [1.0, 2.0, 1.0, 2.0, 1.0, 2.0],
+  "business_side": "renewal-agent-n8n, results/joint/load-*.json"
+}

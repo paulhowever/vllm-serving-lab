@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 KAGGLE_USER ?= KAGGLE_USER
 
-.PHONY: setup test lint selfcheck dry-run demo rehearsal-metal rehearsal-export serve-joint report report-mock report-metal report-export report-nvidia \
+.PHONY: setup test lint selfcheck dry-run demo rehearsal-metal rehearsal-export serve-joint report report-mock report-metal report-export report-joint report-nvidia \
         kind-check observability-up observability-check observability-down kaggle-bundle kaggle-dry-run nvidia-run
 
 setup:            ## environment and tokenizer files of the pinned model revision
@@ -28,14 +28,15 @@ demo:             ## measure the stub, whose capacity is known in advance, and r
 rehearsal-metal:  ## the protocol on a real engine of this Mac, about half an hour, nothing else running
 	$(PY) -m vlab.runner plans/metal.yaml --out results/metal
 
-rehearsal-export:  ## the real requests of renewal-agent-n8n on this Mac, two models, about half an hour
+rehearsal-export:  ## the real requests of renewal-agent-n8n on this Mac, three runs, about 45 minutes
 	$(PY) -m vlab.runner plans/metal-export-3b.yaml --out results/metal-export-3b
 	$(PY) -m vlab.runner plans/metal-export.yaml --out results/metal-export
+	$(PY) -m vlab.runner plans/metal-agent-3b.yaml --out results/metal-agent-3b
 
 serve-joint:      ## vLLM for the n8n stand on port 8000, /metrics saved every second, Ctrl+C to stop; NAME=<run>
 	$(PY) -m vlab.serve plans/metal-export-3b.yaml --out results/$(NAME)
 
-report: report-mock report-metal report-export  ## every report, the picture and the numbers of the README, from saved results
+report: report-mock report-metal report-export report-joint  ## every report, the picture and the numbers of the README, from saved results
 	$(PY) -m vlab.pages README.md
 	$(PY) -m vlab.pages STATUS.md
 
@@ -49,6 +50,10 @@ report-metal:
 report-export:
 	$(PY) -m vlab.report results/metal-export-3b
 	$(PY) -m vlab.report results/metal-export
+	$(PY) -m vlab.report results/metal-agent-3b
+
+report-joint:
+	$(PY) -m vlab.joint results/joint
 
 report-nvidia:    ## refuses to work without nvidia-smi output in the environment record
 	$(PY) -m vlab.report results/nvidia-t4

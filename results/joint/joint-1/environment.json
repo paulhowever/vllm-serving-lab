@@ -1,0 +1,29 @@
+{
+  "recorded_at": "2026-12-26T00:55:17+00:00",
+  "platform": "metal",
+  "engine": {
+    "name": "vllm",
+    "version": "0.35.0",
+    "served_model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+    "max_model_len": 4096
+  },
+  "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+  "revision": "4f83f8f146fdf28b512a06562b671d7af4fab457",
+  "nvidia_smi": null,
+  "gpu": null,
+  "chip": "Apple M5",
+  "memory_bytes": 17179869184,
+  "cpu_count": 10,
+  "os": "Darwin 27.0.0 arm64",
+  "python": "3.12.14",
+  "packages": {
+    "aiohttp": "3.14.5",
+    "tokenizers": "0.23.3"
+  },
+  "commands": {
+    "Плагин Metal": "vllm-metal 0.35.0",
+    "Контейнеров Docker во время замера": "8",
+    "Свободная память": "System-wide memory free percentage: 62%",
+    "Питание": "Now drawing from 'AC Power'"
+  }
+}
