@@ -52,6 +52,21 @@ def test_saved_reports_agree_with_their_raw_records(folder):
     assert json.loads((folder / "summary.json").read_text()) == json.loads(json.dumps(summary(run)))
 
 
+def test_a_report_says_which_answers_were_not_timed():
+    agent, export = (render(load_run(ROOT / "results" / name)) for name in ("metal-agent-3b", "metal-export-3b"))
+    assert "`dialog_replay`, `base`, уровень 0,50: 18 из 69" in agent
+    assert "вызовом инструмента" not in export  # nothing was hidden there
+
+
+def test_a_page_counts_the_requests_a_level_really_sent():
+    text = "".join(
+        f"<!-- vlab {run}:{kind}:dialog_replay:base:{level} -->?<!-- /vlab -->;"
+        for run in ("metal-agent-3b", "metal-export-3b") for level in (0.5, 1.25) for kind in ("sent", "measured")
+    )
+    done = re.findall(r"-->(\d+)<!--", fill(text, ROOT / "results"))
+    assert done == ["26", "23", "38", "58", "138", "123", "342", "307"]
+
+
 def test_no_saved_file_names_a_home_folder():
     saved = [p for p in ROOT.glob("results/**/*") if p.is_file() and "logs" not in p.parts and p.name != "bench.log"]
     texts = {p: read_gz(p) if p.suffix == ".gz" else p.read_text() for p in [*saved, *ROOT.glob("tests/data/*")]}

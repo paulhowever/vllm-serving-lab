@@ -84,6 +84,18 @@ def test_unknown_token_count_is_not_guessed():
     assert s["in_limits"] == 0
 
 
+def test_a_saved_tool_call_with_fewer_events_than_tokens_is_not_timed():
+    """Records saved before the field `tool_call` say it with finish_reason."""
+    hidden = rec("t", 0.0, 1.4, 1.5, 1.5, 16, content_events=2, finish_reason="tool_calls")
+    seen = rec("v", 0.0, 0.5, 1.0, 1.0, 16, content_events=16, finish_reason="tool_calls")
+    text = rec("a", 0.0, 0.5, 1.5, 1.6, 101, content_events=30, finish_reason="stop")  # several tokens in an event
+    s = summarize([hidden, seen, text], LIMITS)
+    assert (s["timing_hidden"], s["finished"], s["judged"], s["in_limits"]) == (1, 3, 2, 2)
+    assert s["in_limits_share"] == 1.0
+    assert (s["ttft_s"]["n"], s["tpot_s"]["n"], s["total_s"]["n"]) == (2, 2, 3)
+    assert s["output_tokens"] == 133  # its tokens were produced, only their moments are unknown
+
+
 def test_cancelled_requests_are_neither_errors_nor_latency():
     records = [rec("a", 0.0, 0.5, 1.5, 1.6, 101), rec("z", 0.5, 1.0, 1.2, 1.2, None, status="cancelled")]
     s = summarize(records, LIMITS)

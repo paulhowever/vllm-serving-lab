@@ -60,6 +60,7 @@ def load_point(folder: Path, limits: Limits) -> dict:
     in_window = sum(not r.warmup for r in records)
     return {
         **meta, "scheduled_per_s": in_window / (stop - start),
+        "distinct_sent": len({r.request_id.split("#")[0] for r in records}),  # "#" numbers the copies
         "client": client, "queue": growth, "broken": verdict(client, growth, limits),
         "peak_in_flight": peak("in_flight"),
         "engine": {
@@ -176,7 +177,8 @@ def load_table(run: dict) -> str:
     rows = []
     for (name, config, level), points in groups(run).items():
         clients = [p["client"] for p in points]
-        good, finished = sum(c["in_limits"] for c in clients), sum(c["finished"] for c in clients)
+        good, judged = sum(c["in_limits"] for c in clients), sum(c["judged"] for c in clients)
+        finished = sum(c["finished"] for c in clients)
         errors = sum(c["errors"] for c in clients)
         broken = sorted({b for p in points for b in p["broken"]})
         held = sum(not p["broken"] for p in points)
@@ -186,7 +188,7 @@ def load_table(run: dict) -> str:
                 spread([p["completed_per_s"] for p in points]), spread([p["peak_in_flight"] for p in points], 0),
                 spread([c["ttft_s"]["p50"] for c in clients]), spread([c["ttft_s"]["p95"] for c in clients]),
                 spread([c["tpot_s"]["p95"] for c in clients], 1, 1000), spread([c["total_s"]["p95"] for c in clients]),
-                spread([c["output_tokens_per_s"] for c in clients], 0), f"{good} из {finished}",
+                spread([c["output_tokens_per_s"] for c in clients], 0), f"{good} из {judged}",
                 f"{errors} из {finished}",
                 spread([c["send_lag_s"]["p95"] for c in clients], 1, 1000),
                 f"да, {held} из {len(points)}" if not broken
@@ -200,6 +202,23 @@ def load_table(run: dict) -> str:
         "Опоздание отправки p95, мс", "Повторы в целях",
     ]
     return table(head, rows)
+
+
+def hidden_note(run: dict) -> str | None:
+    """Which answers have no TTFT and TPOT, because the server did not show when they began."""
+    found = []
+    for (name, config, level), points in groups(run).items():
+        hidden = sum(p["client"]["timing_hidden"] for p in points)
+        if hidden:
+            finished = sum(p["client"]["finished"] for p in points)
+            found.append(f"- `{name}`, `{config}`, уровень {number(level)}: {hidden} из {finished}")
+    if not found:
+        return None
+    return (
+        "**Ответы с вызовом инструмента посчитаны отдельно.** Пока vLLM разбирает начало вызова, он ничего не шлёт, и "
+        "когда пришёл первый токен, клиенту неизвестно. TTFT, TPOT, «В пределах» и «Повторы в целях» посчитаны без "
+        "таких ответов, «Всё время» и «Выход» — вместе с ними. Не вошли:\n\n" + "\n".join(found)
+    )
 
 
 def engine_table(run: dict) -> str:
@@ -378,7 +397,7 @@ def render(run: dict) -> str:
         "## Нагрузка и задержка",
         "Медиана повторов, в скобках наименьшее и наибольшее. Время считается от запланированного момента запроса. "
         "Моменты прибытия случайные, их число в окне задано частотой. Расписание одно для всех настроек и повторов.",
-        load_table(run),
+        load_table(run), *filter(None, [hidden_note(run)]),
         "## Что происходило на сервере",
         "Средние времена взяты из гистограмм `/metrics` за всю точку вместе с прогревом. Размер KV-кэша движок "
         "выбирает при каждом запуске по свободной памяти, поэтому он может отличаться между повторами.",

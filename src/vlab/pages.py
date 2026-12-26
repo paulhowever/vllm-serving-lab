@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import re
 import statistics
+from collections.abc import Iterable
 from pathlib import Path
 
 from vlab import report
@@ -33,7 +34,27 @@ def point(run: dict, name: str, config: str, level: str, metric: str, q: str) ->
 
 def share(run: dict, name: str, config: str, level: str) -> str:
     clients = [p["client"] for p in _points(run, name, config, level)]
-    return f"{sum(c['in_limits'] for c in clients)} из {sum(c['finished'] for c in clients)}"
+    return f"{sum(c['in_limits'] for c in clients)} из {sum(c['judged'] for c in clients)}"
+
+
+def sent(run: dict, name: str, config: str, level: str) -> str:
+    """Different requests of the set that one repeat sent, warm-up included."""
+    return _same(p["distinct_sent"] for p in _points(run, name, config, level))
+
+
+def measured(run: dict, name: str, config: str, level: str) -> str:
+    """Requests of one repeat that count, without the warm-up."""
+    return _same(p["client"]["requests"] for p in _points(run, name, config, level))
+
+
+def _same(counts: Iterable[int]) -> str:
+    (count,) = set(counts)  # the schedule is one for every repeat
+    return str(count)
+
+
+def hidden(run: dict, name: str, config: str, level: str) -> str:
+    clients = [p["client"] for p in _points(run, name, config, level)]
+    return f"{sum(c['timing_hidden'] for c in clients)} из {sum(c['finished'] for c in clients)}"
 
 
 def waiting(run: dict, name: str, config: str, level: str) -> str:
@@ -82,7 +103,8 @@ def load(run: dict) -> str:
 
 
 VALUES = {
-    "point": point, "share": share, "waiting": waiting, "hits": hits, "offered": offered, "change": change,
+    "point": point, "share": share, "sent": sent, "measured": measured, "hidden": hidden,
+    "waiting": waiting, "hits": hits, "offered": offered, "change": change,
     "capacity": capacity, "load": load, "limits": report.limits_table, "comparison": report.comparison_table,
     "crosscheck": report.crosscheck_text, "environment": report.environment_table, "selfcheck": report.selfcheck_line,
     "points": lambda run: str(len(run["points"])),

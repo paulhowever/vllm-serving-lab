@@ -17,6 +17,8 @@
 | Qwen2.5-1.5B | <!-- vlab metal-export:offered:dialog_replay:base:0.5 -->2,26<!-- /vlab --> | включён | <!-- vlab metal-export:point:dialog_replay:base:0.5:ttft_s:p95 -->0,19<!-- /vlab --> | <!-- vlab metal-export:point:dialog_replay:base:0.5:tpot_s:p95 -->36,1<!-- /vlab --> | <!-- vlab metal-export:share:dialog_replay:base:0.5 -->270 из 270<!-- /vlab --> |
 | Qwen2.5-1.5B | <!-- vlab metal-export:offered:dialog_replay:cache_off:0.5 -->2,26<!-- /vlab --> | выключен | <!-- vlab metal-export:point:dialog_replay:cache_off:0.5:ttft_s:p95 -->2,28<!-- /vlab --> | <!-- vlab metal-export:point:dialog_replay:cache_off:0.5:tpot_s:p95 -->61,5<!-- /vlab --> | <!-- vlab metal-export:share:dialog_replay:cache_off:0.5 -->75 из 270<!-- /vlab --> |
 
+**Сколько запросов в этих строках.** Один повтор отправил первые <!-- vlab metal-export-3b:sent:dialog_replay:base:0.5 -->138<!-- /vlab --> запросов журнала у 3B, в замер вошли <!-- vlab metal-export-3b:measured:dialog_replay:base:0.5 -->123<!-- /vlab -->; у 1.5B — <!-- vlab metal-export:sent:dialog_replay:base:0.5 -->101<!-- /vlab --> и <!-- vlab metal-export:measured:dialog_replay:base:0.5 -->90<!-- /vlab -->. Повторов три, запросы в них одни и те же. Все 342 отправлены только у 3B на самом высоком уровне.
+
 **Сколько держит.** С кэшем цели выполнены во всех повторах до <!-- vlab metal-export-3b:offered:dialog_replay:base:0.75 -->4,60<!-- /vlab --> запроса в секунду у 3B и до <!-- vlab metal-export:offered:dialog_replay:base:0.75 -->3,39<!-- /vlab --> у 1.5B. Следующий измеренный уровень, <!-- vlab metal-export-3b:offered:dialog_replay:base:1.25 -->7,67<!-- /vlab --> и <!-- vlab metal-export:offered:dialog_replay:base:1.25 -->5,65<!-- /vlab -->, уже перегрузка. Сравнивать модели между собой по этой таблице нельзя: у них разная точность весов. Нагрузка тоже разная: у каждой это половина её ёмкости с кэшем. Подробно: [3B](results/metal-export-3b/report.md), [1.5B](results/metal-export/report.md).
 
 **То же на синтетических запросах.** 1.5B, 2 048 токенов, из них около 1 900 общих, <!-- vlab metal:offered:long_shared:base:0.5 -->0,87<!-- /vlab --> запроса в секунду:
@@ -212,7 +214,18 @@ make setup && make nvidia-run
 
 ### Запросы агента
 
-В варианте с агентом модель сама вызывает инструменты. 38 длинных запросов этого варианта, та же 3B, кэш включён, <!-- vlab metal-agent-3b:offered:dialog_replay:base:0.5 -->0,58<!-- /vlab --> запроса в секунду: p95 TTFT <!-- vlab metal-agent-3b:point:dialog_replay:base:0.5:ttft_s:p95 -->5,03<!-- /vlab --> с, p95 TPOT <!-- vlab metal-agent-3b:point:dialog_replay:base:0.5:tpot_s:p95 -->66,4<!-- /vlab --> мс, в пределах целей <!-- vlab metal-agent-3b:share:dialog_replay:base:0.5 -->42 из 69<!-- /vlab --> запросов. Без кэша p95 TTFT <!-- vlab metal-agent-3b:point:dialog_replay:cache_off:0.5:ttft_s:p95 -->27,69<!-- /vlab --> с. Цели не выполнены уже на самом низком измеренном уровне, [отчёт](results/metal-agent-3b/report.md). Это самые длинные запросы, а не обычная смесь. Два из 40 не отправлялись: на них модель сразу заканчивает ответ, и задержки там нет.
+В варианте с агентом модель сама вызывает инструменты. Та же 3B, <!-- vlab metal-agent-3b:offered:dialog_replay:base:0.5 -->0,58<!-- /vlab --> запроса в секунду, это самый низкий измеренный уровень:
+
+| Префиксный кэш | TTFT p95, с, ответы текстом | TPOT p95, мс, ответы текстом | В пределах целей, ответы текстом | Всё время ответа p95, с, все ответы |
+|---|---|---|---|---|
+| включён | <!-- vlab metal-agent-3b:point:dialog_replay:base:0.5:ttft_s:p95 -->3,36<!-- /vlab --> | <!-- vlab metal-agent-3b:point:dialog_replay:base:0.5:tpot_s:p95 -->81,0<!-- /vlab --> | <!-- vlab metal-agent-3b:share:dialog_replay:base:0.5 -->36 из 51<!-- /vlab --> | <!-- vlab metal-agent-3b:point:dialog_replay:base:0.5:total_s:p95 -->7,13<!-- /vlab --> |
+| выключен | <!-- vlab metal-agent-3b:point:dialog_replay:cache_off:0.5:ttft_s:p95 -->27,91<!-- /vlab --> | <!-- vlab metal-agent-3b:point:dialog_replay:cache_off:0.5:tpot_s:p95 -->589,3<!-- /vlab --> | <!-- vlab metal-agent-3b:share:dialog_replay:cache_off:0.5 -->0 из 51<!-- /vlab --> | <!-- vlab metal-agent-3b:point:dialog_replay:cache_off:0.5:total_s:p95 -->36,15<!-- /vlab --> |
+
+Цели не выполнены в обоих случаях, [отчёт](results/metal-agent-3b/report.md).
+
+**Вызовы инструментов в TTFT и TPOT не вошли:** <!-- vlab metal-agent-3b:hidden:dialog_replay:base:0.5 -->18 из 69<!-- /vlab --> ответов при включённом кэше. Пока vLLM разбирает начало вызова, он ничего не шлёт, и клиент не знает, когда пришёл первый токен. По сохранённым записям это не восстановить. Промпты у таких ответов длиннее, медиана 5 393 токена против 2 400 у ответов текстом, поэтому числа таблицы не описывают весь вариант с агентом.
+
+**Что отправлено.** Из 40 запросов два исключены: на них модель сразу заканчивает ответ, и задержки там нет. Из оставшихся 38 повтор на этом уровне отправил первые <!-- vlab metal-agent-3b:sent:dialog_replay:base:0.5 -->26<!-- /vlab -->, в замер вошли <!-- vlab metal-agent-3b:measured:dialog_replay:base:0.5 -->23<!-- /vlab -->, остальные — прогрев. Не попали 12 более коротких: медиана 2 258 токенов против 5 350 у отправленных. Все 38 отправлены только на уровнях <!-- vlab metal-agent-3b:offered:dialog_replay:base:0.75 -->0,88<!-- /vlab --> и <!-- vlab metal-agent-3b:offered:dialog_replay:base:1.25 -->1,46<!-- /vlab --> запроса в секунду.
 
 ### Совместный прогон
 

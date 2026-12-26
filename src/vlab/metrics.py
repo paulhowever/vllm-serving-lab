@@ -2,6 +2,9 @@
 
 All times are seconds on one monotonic clock of the client. Latency counts from the scheduled moment,
 so a client or a server that falls behind cannot hide the wait.
+
+vLLM sends nothing while its parser is still reading the start of a tool call. When the first token of such an
+answer came is unknown to the client, so it has no TTFT and no TPOT: they are counted apart, never guessed.
 """
 
 from __future__ import annotations
@@ -34,17 +37,26 @@ class RequestRecord:
     content_events: int = 0
     max_gap_s: float | None = None  # longest pause between two events with text
     finish_reason: str | None = None
+    tool_call: bool | None = None  # None in records saved before 26.12.2026: finish_reason tells
     warmup: bool = False
     load_type: str | None = None
 
     @property
+    def timing_hidden(self) -> bool:
+        """A tool call with fewer events than tokens: some tokens, the first ones included, were not shown."""
+        called = self.finish_reason == "tool_calls" if self.tool_call is None else self.tool_call
+        return called and (self.output_tokens is None or self.content_events < self.output_tokens)
+
+    @property
     def ttft_s(self) -> float | None:
-        return None if self.first_token_s is None else self.first_token_s - self.scheduled_s
+        if self.first_token_s is None or self.timing_hidden:
+            return None
+        return self.first_token_s - self.scheduled_s
 
     @property
     def ttft_from_send_s(self) -> float | None:
         """What `vllm bench serve` calls TTFT: it starts the clock when the request is sent."""
-        if self.first_token_s is None or self.sent_s is None:
+        if self.first_token_s is None or self.sent_s is None or self.timing_hidden:
             return None
         return self.first_token_s - self.sent_s
 
@@ -58,7 +70,7 @@ class RequestRecord:
 
     @property
     def tpot_s(self) -> float | None:
-        if self.first_token_s is None or self.last_token_s is None:
+        if self.first_token_s is None or self.last_token_s is None or self.timing_hidden:
             return None
         if self.output_tokens is None or self.output_tokens < 2:
             return None
@@ -116,6 +128,8 @@ def summarize(records: Iterable[RequestRecord], limits: Limits) -> dict:
     ok = [r for r in measured if r.status == "ok"]
     errors = [r for r in measured if r.status in ERROR_STATUSES]
     finished = len(ok) + len(errors)
+    hidden = sum(r.timing_hidden for r in ok)
+    judged = finished - hidden
     ends = [r.end_s for r in measured if r.end_s is not None]
     window = max(ends) - min(r.scheduled_s for r in measured) if ends else 0.0
     tokens = sum(r.output_tokens or 0 for r in ok)
@@ -132,12 +146,14 @@ def summarize(records: Iterable[RequestRecord], limits: Limits) -> dict:
         "error_share": len(errors) / finished if finished else None,
         "cancelled": sum(r.status == "cancelled" for r in measured),
         "finished": finished,
+        "timing_hidden": hidden,
+        "judged": judged,  # what TTFT, TPOT and the limits are counted on; errors stay in
         "window_s": window,
         "ok_per_s": per_second(len(ok)),
         "output_tokens": tokens,
         "output_tokens_per_s": per_second(tokens),
         "in_limits": good,
-        "in_limits_share": good / finished if finished else None,
+        "in_limits_share": good / judged if judged else None,
         "in_limits_per_s": per_second(good),
         "one_token_answers": sum(r.output_tokens == 1 for r in ok),
         "tokens_unknown": sum(r.output_tokens is None for r in ok),

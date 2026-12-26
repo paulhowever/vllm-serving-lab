@@ -1,9 +1,11 @@
 """Every stream fault of the task text, over a real HTTP connection to the local mock."""
 
 import asyncio
+import json
 
 import aiohttp
 import pytest
+from aiohttp import web
 from aiohttp.test_utils import TestServer
 
 from vlab.client import SSEParser, stream_chat
@@ -65,6 +67,48 @@ def test_a_tool_call_is_an_answer_too():
 def test_tokens_of_a_tool_call_are_not_guessed_from_the_text():
     r = call({"tool_call": True, "usage": False}, count_tokens=len)
     assert (r.status, r.output_tokens, r.token_source) == ("ok", None, None)
+
+
+async def _parser_holds_the_start(request):
+    """What vLLM does with a tool call: 16 tokens 30 ms apart, no event until the parser has seen 14 of them."""
+    response = web.StreamResponse()
+    await response.prepare(request)
+
+    async def send(event):
+        await response.write(f"data: {json.dumps(event)}\n\n".encode())
+
+    for token in range(1, 17):
+        await asyncio.sleep(0.030)
+        if token > 14:
+            delta = {"tool_calls": [{"index": 0, "function": {"arguments": "x"}}]}
+            finish = "tool_calls" if token == 16 else None
+            await send({"choices": [{"index": 0, "delta": delta, "finish_reason": finish}]})
+    await send({"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 16}})
+    await response.write(b"data: [DONE]\n\n")
+    return response
+
+
+def test_a_tool_call_with_a_hidden_start_gets_no_invented_timing():
+    """True TTFT 0.030 s and TPOT 30 ms, over the target of 20 ms. The client sees two events at the very end."""
+
+    async def go():
+        app = web.Application()
+        app.router.add_post("/v1/chat/completions", _parser_holds_the_start)
+        server = TestServer(app)
+        await server.start_server()
+        try:
+            async with aiohttp.ClientSession() as session:
+                return await stream_chat(session, str(server.make_url("/v1")), BODY, request_id="r1")
+        finally:
+            await server.close()
+
+    r = asyncio.run(go())
+    assert (r.status, r.output_tokens, r.content_events) == ("ok", 16, 2)
+    assert r.total_s >= 0.470  # the end is seen, so the whole time is known
+    assert (r.ttft_s, r.ttft_from_send_s, r.tpot_s) == (None, None, None)
+    s = summarize([r], Limits(ttft_s=2.0, tpot_s=0.020, error_share=0.01))
+    assert (s["ok"], s["timing_hidden"], s["judged"], s["in_limits"]) == (1, 1, 0, 0)
+    assert (s["ttft_s"]["n"], s["tpot_s"]["n"], s["total_s"]["n"]) == (0, 0, 1)
 
 
 def test_missing_usage_without_tokenizer_is_unknown():
