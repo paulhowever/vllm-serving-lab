@@ -16,8 +16,8 @@
 | Prometheus и Grafana | `compose.observability.yaml`, `observability/` | `make test`: имена метрик по образцу с vLLM 0.35.0; `make observability-check` на живом vLLM: [все 15 запросов вернули данные](results/observability/dashboard-check.json) | — |
 | NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке: 28 точек из 28. 26.12 закрытый скрипт запущен на T4 с разрешения Павла: обе попытки остановились из-за отсутствия сети, результата нет | забрать результат, построить `make report-nvidia` |
 | NVIDIA на арендованной машине | `compose.nvidia.yaml` | план на заглушке: `make dry-run`; файл: `docker compose -f compose.nvidia.yaml config`. Сам контейнер не запускался | запасной путь, сейчас не используется: `make setup && make nvidia-run` |
-| Диалоги первого проекта | [export/](export), [3B](results/metal-export-3b/report.md), [1.5B](results/metal-export/report.md) | `make rehearsal-export`: по 12 точек из 12; числа пересчитаны из сырых записей отдельным кодом; `make report-export` | запросы агента, 40 штук до 8 886 токенов, два без ответа модели пропущены: `.venv/bin/python -m vlab.runner plans/metal-agent-3b.yaml --out results/metal-agent-3b`. В плане T4 остаётся образец контракта: разрешение на Kaggle не включало файлы других проектов |
-| Совместный прогон с n8n | `src/vlab/serve.py`, `src/vlab/replay_server.py` | `make test`: сервер с записью `/metrics`, запись и воспроизведение на заглушке. Из контейнера сервер на `127.0.0.1:8000` доступен | сам прогон, время назначает главная сессия |
+| Диалоги первого проекта | [export/](export), [3B](results/metal-export-3b/report.md), [1.5B](results/metal-export/report.md), [запросы агента](results/metal-agent-3b/report.md) | `make rehearsal-export`: по 12 точек из 12; числа пересчитаны из сырых записей отдельным кодом; `make report-export` | В плане T4 остаётся образец контракта: разрешение на Kaggle не включало файлы других проектов |
+| Совместный прогон с n8n | [results/joint/report.md](results/joint/report.md), `src/vlab/serve.py`, `joint.py` | 26.12, 03:57–04:08: шесть повторов по 120 разговоров, 1 440 вызовов, ошибок нет; `make report-joint` | вариант агента: серверу нужны `--enable-auto-tool-choice` и `--tool-call-parser hermes` |
 | Независимое ревью кода и метода | раздел ниже | два прохода, 7 и 2 находки P1, все исправлены | — |
 
 ## Прогон на Kaggle: остановлен, нет сети
@@ -42,7 +42,7 @@ uvx --from kaggle==2.2.6 kaggle kernels output paulhowever/vllm-serving-lab-t4 -
 
 ## Решил сам, проверить
 
-- Модель — `Qwen2.5-1.5B-Instruct`, а не 3B: Apache-2.0 и 3,1 ГБ. У 3B лицензия исследовательская и 6,2 ГБ. Токенизатор один. Первый проект 26.12 остановился на `qwen2.5:3b` через Ollama, Q4_K_M. Стенд остаётся на 1.5B; чтобы измерить другую, меняются два поля в `plans/t4.yaml`.
+- Модель — `Qwen2.5-1.5B-Instruct`, а не 3B: Apache-2.0 и 3,1 ГБ. У 3B лицензия исследовательская и 6,2 ГБ. Токенизатор один. Первый проект 26.12 остановился на `qwen2.5:3b` через Ollama, Q4_K_M. Основная модель стенда — 1.5B, запросы первого проекта измерены и на 3B в 4 битах. Лицензия 3B разрешает только исследования и оценку.
 - До трёх вызовов модели на реплику и 6 с на n8n и CRM — допущения, сделанные до экспорта. В экспорте вызовов не больше двух; по нему цель была бы 63 мс на токен, а не 45. Цели не сдвинуты. 6 с по-прежнему не измерены.
 - `--max-num-seqs` 32 на T4 и 8 на Mac вместо значения по умолчанию. Причина в «Изменениях плана».
 - Если драйвер на карте старше R580, скрипт Kaggle ставит vLLM 0.32.0.
