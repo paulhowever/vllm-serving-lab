@@ -1,4 +1,4 @@
-# 40 long requests of the agent arm of renewal-agent-n8n on this Mac, up to 8 886 tokens and 10 tools each,
+# 40 long requests of the agent arm of renewal-agent-n8n on this Mac, up to 8 886 tokens (Hugging Face chat template, tools included) and 10 tools each,
 # the engine alone. The model family of that project:
 # 4-bit weights, because the 6.2 GB original does not fit beside its containers. Not the same quantization as its Ollama file.
 name: metal-agent-3b
