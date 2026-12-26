@@ -1,7 +1,7 @@
 PY := .venv/bin/python
 KAGGLE_USER ?= KAGGLE_USER
 
-.PHONY: setup test lint selfcheck dry-run demo rehearsal-metal report report-mock report-metal report-nvidia \
+.PHONY: setup test lint selfcheck dry-run demo rehearsal-metal rehearsal-export serve-joint report report-mock report-metal report-export report-nvidia \
         kind-check observability-up observability-check observability-down kaggle-bundle kaggle-dry-run nvidia-run
 
 setup:            ## environment and tokenizer files of the pinned model revision
@@ -28,7 +28,14 @@ demo:             ## measure the stub, whose capacity is known in advance, and r
 rehearsal-metal:  ## the protocol on a real engine of this Mac, about half an hour, nothing else running
 	$(PY) -m vlab.runner plans/metal.yaml --out results/metal
 
-report: report-mock report-metal  ## every report, the picture and the numbers of the README, from saved results
+rehearsal-export:  ## the real requests of renewal-agent-n8n on this Mac, two models, about half an hour
+	$(PY) -m vlab.runner plans/metal-export-3b.yaml --out results/metal-export-3b
+	$(PY) -m vlab.runner plans/metal-export.yaml --out results/metal-export
+
+serve-joint:      ## vLLM for the n8n stand on port 8000, /metrics saved every second, Ctrl+C to stop; NAME=<run>
+	$(PY) -m vlab.serve plans/metal-export-3b.yaml --out results/$(NAME)
+
+report: report-mock report-metal report-export  ## every report, the picture and the numbers of the README, from saved results
 	$(PY) -m vlab.pages README.md
 	$(PY) -m vlab.pages STATUS.md
 
@@ -38,6 +45,10 @@ report-mock:
 report-metal:
 	$(PY) -m vlab.report results/metal
 	$(PY) -m vlab.figure results/metal
+
+report-export:
+	$(PY) -m vlab.report results/metal-export-3b
+	$(PY) -m vlab.report results/metal-export
 
 report-nvidia:    ## refuses to work without nvidia-smi output in the environment record
 	$(PY) -m vlab.report results/nvidia-t4

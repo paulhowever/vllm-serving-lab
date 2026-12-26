@@ -1,0 +1,19 @@
+{
+  "id": "r2-base-dialog_replay-0.75",
+  "block": "E1",
+  "config": "base",
+  "set": "dialog_replay",
+  "level": 0.75,
+  "repeat": 2,
+  "offered_per_s": 3.3875,
+  "scheduled": 153,
+  "sent": 153,
+  "schedule_sha256": "9e79d23fa1e2098e105c87feef248d7ebef0dfff556a8dce3070024a84e028b4",
+  "window_s": [
+    5.0,
+    45.0
+  ],
+  "completed_per_s": 3.35,
+  "server_start": 3,
+  "recorded_at": "2026-12-26T00:17:42+00:00"
+}

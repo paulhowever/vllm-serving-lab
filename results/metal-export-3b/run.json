@@ -1,0 +1,18 @@
+{
+  "finished_at": "2026-12-26T00:10:08+00:00",
+  "done": [
+    "r1-base-dialog_replay-0.75",
+    "r1-base-dialog_replay-0.5",
+    "r1-base-dialog_replay-1.25",
+    "r1-cache_off-dialog_replay-0.5",
+    "r2-base-dialog_replay-1.25",
+    "r2-base-dialog_replay-0.75",
+    "r2-base-dialog_replay-0.5",
+    "r2-cache_off-dialog_replay-0.5",
+    "r3-cache_off-dialog_replay-0.5",
+    "r3-base-dialog_replay-0.75",
+    "r3-base-dialog_replay-0.5",
+    "r3-base-dialog_replay-1.25"
+  ],
+  "not_done": []
+}

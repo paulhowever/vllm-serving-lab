@@ -1,0 +1,98 @@
+[
+  {
+    "id": "r1-base-dialog_replay-0.75",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.75,
+    "repeat": 1
+  },
+  {
+    "id": "r1-base-dialog_replay-0.5",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 1
+  },
+  {
+    "id": "r1-base-dialog_replay-1.25",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 1.25,
+    "repeat": 1
+  },
+  {
+    "id": "r1-cache_off-dialog_replay-0.5",
+    "block": "E2",
+    "config": "cache_off",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 1
+  },
+  {
+    "id": "r2-base-dialog_replay-1.25",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 1.25,
+    "repeat": 2
+  },
+  {
+    "id": "r2-base-dialog_replay-0.75",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.75,
+    "repeat": 2
+  },
+  {
+    "id": "r2-base-dialog_replay-0.5",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 2
+  },
+  {
+    "id": "r2-cache_off-dialog_replay-0.5",
+    "block": "E2",
+    "config": "cache_off",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 2
+  },
+  {
+    "id": "r3-cache_off-dialog_replay-0.5",
+    "block": "E2",
+    "config": "cache_off",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 3
+  },
+  {
+    "id": "r3-base-dialog_replay-0.75",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.75,
+    "repeat": 3
+  },
+  {
+    "id": "r3-base-dialog_replay-0.5",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 0.5,
+    "repeat": 3
+  },
+  {
+    "id": "r3-base-dialog_replay-1.25",
+    "block": "E1",
+    "config": "base",
+    "set": "dialog_replay",
+    "level": 1.25,
+    "repeat": 3
+  }
+]

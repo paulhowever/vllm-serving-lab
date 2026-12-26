@@ -1,0 +1,96 @@
+name: metal-export
+platform: metal
+label: Apple M5, Metal
+model: Qwen/Qwen2.5-1.5B-Instruct
+revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+engine:
+  launcher: process
+  command:
+  - vllm
+  - serve
+  - --port
+  - '{port}'
+  - --host
+  - 127.0.0.1
+  port: 8000
+  ready_timeout_s: 600
+  bench:
+  - vllm
+environment_commands:
+  Плагин Metal:
+  - brew
+  - list
+  - --versions
+  - vllm-metal
+  Контейнеров Docker во время замера:
+  - docker
+  - info
+  - --format
+  - '{{.ContainersRunning}}'
+  Свободная память:
+  - sh
+  - -c
+  - memory_pressure | tail -1
+  Питание:
+  - sh
+  - -c
+  - pmset -g batt | head -1
+limits:
+  ttft_s: 2.0
+  tpot_s: 0.045
+  error_share: 0.01
+point:
+  warmup_s: 5
+  measure_s: 40
+  timeout_s: 60
+max_rate_per_s: 20
+selfcheck:
+  duration_s: 30
+  limit_ms: 20
+calibration:
+  config: base
+  concurrency: 8
+  warmup_s: 10
+  measure_s: 60
+  requests: 200
+seed: 20261225
+budget_s: 2400
+common:
+- --dtype
+- half
+- --max-model-len
+- '4096'
+- --gpu-memory-utilization
+- '0.45'
+- --max-num-seqs
+- '8'
+- --enable-prompt-tokens-details
+configs:
+  base:
+  - --enable-prefix-caching
+  - --max-num-batched-tokens
+  - '2048'
+  cache_off:
+  - --no-enable-prefix-caching
+  - --max-num-batched-tokens
+  - '2048'
+blocks:
+- name: E1
+  configs:
+  - base
+  sets:
+  - dialog_replay
+  levels:
+  - 0.5
+  - 0.75
+  - 1.25
+  repeats: 3
+- name: E2
+  configs:
+  - cache_off
+  sets:
+  - dialog_replay
+  levels:
+  - 0.5
+  repeats: 3
+dialog_export: export/requests.v1.jsonl
