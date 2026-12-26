@@ -176,7 +176,7 @@ make rehearsal-export
 
 **Kaggle, бесплатная T4.** Приватный скрипт, без Docker. Сама сборка ничего не отправляет.
 
-Четыре запуска 26.12.2026 чисел не дали. [Первый](results/kaggle-output/v1/vllm-serving-lab-t4.log) не дождался соединения с PyPI, [второй](results/kaggle-output/v2/vllm-serving-lab-t4.log) не находил адреса сайтов, [третий](results/kaggle-output/v3/vllm-serving-lab-t4.log) не нашёл `nvidia-smi`. [Четвёртый](results/kaggle-output/v4/vllm-serving-lab-t4.log) проверил всё сразу: устройств `/dev/nvidia*` нет, `nvidia-smi` нет, сети нет. При этом Kaggle подтверждает настройки скрипта: T4 и интернет включены. Почему машина им не соответствует, неизвестно. Проверить это можно на сайте Kaggle: открыть скрипт, запустить там `nvidia-smi` и посмотреть, есть ли карта. Замер прерывается через 14 800 с, а сохранённое упаковывается.
+Четыре запуска 26.12.2026 чисел не дали. [Первый](results/kaggle-output/v1/vllm-serving-lab-t4.log) не дождался соединения с PyPI, [второй](results/kaggle-output/v2/vllm-serving-lab-t4.log) не находил адреса сайтов, [третий](results/kaggle-output/v3/vllm-serving-lab-t4.log) не нашёл `nvidia-smi`. [Четвёртый](results/kaggle-output/v4/vllm-serving-lab-t4.log) проверил всё сразу: устройств `/dev/nvidia*` нет, `nvidia-smi` нет, сети нет. При этом Kaggle подтверждает настройки скрипта: T4 и интернет включены. Почему машина им не соответствует, неизвестно. На сайте Kaggle в этом же скрипте `nvidia-smi` показывает T4, поэтому следующая попытка — запустить его оттуда, а не из командной строки. Замер прерывается через 14 800 с, а сохранённое упаковывается.
 
 ```bash
 make kaggle-bundle KAGGLE_USER=<имя> && uvx --from kaggle==2.2.6 kaggle kernels push -p kaggle/build --timeout 15500
