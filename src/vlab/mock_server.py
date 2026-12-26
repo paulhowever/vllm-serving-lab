@@ -1,7 +1,7 @@
 """A local SSE server with set delays and faults. It is a stub: no model runs behind it.
 
 Defaults come from the command line; one request overrides them with the JSON header `X-Mock`:
-ttft_ms, tpot_ms, tokens_per_event, usage, empty_first, after_tokens, http_status and
+ttft_ms, tpot_ms, tokens_per_event, usage, empty_first, tool_call, after_tokens, http_status and
 fault = http | broken | no_done | error_event | empty_answer.
 
 With --slots N at most N requests are served at once and the others wait in a queue, so the capacity
@@ -116,7 +116,10 @@ async def _stream(response, body: dict, mock: dict, started: float, abort: Calla
         await response.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode())
 
     def delta(content: str, finish: str | None = None) -> list:
-        return [{"index": 0, "delta": {"content": content}, "finish_reason": finish}]
+        piece = {"content": content}
+        if mock.get("tool_call") and content:
+            piece = {"tool_calls": [{"index": 0, "function": {"arguments": content}}]}
+        return [{"index": 0, "delta": piece, "finish_reason": finish}]
 
     if mock.get("empty_first"):
         await send([{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": None}])

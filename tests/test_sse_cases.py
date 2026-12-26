@@ -55,6 +55,18 @@ def test_empty_first_chunk_does_not_count_as_the_first_token():
     assert r.ttft_s >= 0.100
 
 
+def test_a_tool_call_is_an_answer_too():
+    r = call({"ttft_ms": 60, "tpot_ms": 20, "tool_call": True})
+    assert (r.status, r.output_tokens, r.content_events) == ("ok", 5, 5)
+    assert r.ttft_s >= 0.060
+    assert r.tpot_s == pytest.approx(0.020, abs=0.010)
+
+
+def test_tokens_of_a_tool_call_are_not_guessed_from_the_text():
+    r = call({"tool_call": True, "usage": False}, count_tokens=len)
+    assert (r.status, r.output_tokens, r.token_source) == ("ok", None, None)
+
+
 def test_missing_usage_without_tokenizer_is_unknown():
     r = call({"usage": False})
     assert (r.status, r.output_tokens, r.token_source, r.tpot_s) == ("ok", None, None, None)

@@ -1,0 +1,47 @@
+# 40 long requests of the agent arm of renewal-agent-n8n on this Mac, up to 5 069 tokens and 10 tools each,
+# the engine alone. The model family of that project:
+# 4-bit weights, because the 6.2 GB original does not fit beside its containers. Not the same quantization as its Ollama file.
+name: metal-agent-3b
+platform: metal
+label: "Apple M5, Metal"
+# The only place that names the model of this plan. The server gets --model and --revision from here.
+model: mlx-community/Qwen2.5-3B-Instruct-4bit
+revision: 4f83f8f146fdf28b512a06562b671d7af4fab457
+engine:
+  launcher: process
+  command: [vllm, serve, --port, "{port}", --host, 127.0.0.1]
+  port: 8000
+  ready_timeout_s: 600
+  bench: [vllm]
+environment_commands:
+  "Плагин Metal": [brew, list, --versions, vllm-metal]
+  "Контейнеров Docker во время замера": [docker, info, --format, "{{.ContainersRunning}}"]
+  "Свободная память": [sh, -c, "memory_pressure | tail -1"]
+  "Питание": [sh, -c, "pmset -g batt | head -1"]
+limits: {ttft_s: 2.0, tpot_s: 0.045, error_share: 0.01}
+point: {warmup_s: 5, measure_s: 40, timeout_s: 60}
+max_rate_per_s: 20
+selfcheck: {duration_s: 30, limit_ms: 20}
+calibration: {config: base, concurrency: 8, warmup_s: 10, measure_s: 60, requests: 200}
+seed: 20261225
+budget_s: 2400
+common:
+  - --dtype
+  - half
+  - --max-model-len
+  - "8192"
+  - --gpu-memory-utilization
+  - "0.45"  # about 7 of 16 GB: the Mac is not only for this server
+  - --max-num-seqs
+  - "8"  # the calibration concurrency, as in plans/t4.yaml
+  - --enable-prompt-tokens-details
+  - --enable-auto-tool-choice
+  - --tool-call-parser
+  - hermes
+configs:
+  base: [--enable-prefix-caching, --max-num-batched-tokens, "2048"]
+  cache_off: [--no-enable-prefix-caching, --max-num-batched-tokens, "2048"]
+blocks:
+  - {name: E1, configs: [base], sets: [dialog_replay], levels: [0.5, 0.75, 1.25], repeats: 3}
+  - {name: E2, configs: [cache_off], sets: [dialog_replay], levels: [0.5], repeats: 3}
+dialog_export: export/requests.agent-arm.v1.jsonl

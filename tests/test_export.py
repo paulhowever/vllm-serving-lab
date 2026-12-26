@@ -12,16 +12,20 @@ from vlab.message_cost import cost, table
 
 ROOT = Path(__file__).parent.parent
 EXPORT = ROOT / "export"
-PLANS = ["plans/metal-export.yaml", "plans/metal-export-3b.yaml"]
+PLANS = {
+    "plans/metal-export.yaml": "requests", "plans/metal-export-3b.yaml": "requests",
+    "plans/metal-agent-3b.yaml": "requests.agent-arm",
+}
 
 
 def rows(name):
     return [json.loads(line) for line in (EXPORT / f"{name}.v1.jsonl").read_text().splitlines()]
 
 
-@pytest.mark.parametrize("name", ["requests", "expected"])
+@pytest.mark.parametrize("name", ["requests", "requests.agent-arm", "expected"])
 def test_export_matches_the_contract(name):
-    check = jsonschema.Draft202012Validator(json.loads((ROOT / f"contract/{name}.schema.json").read_text()))
+    schema = json.loads((ROOT / f"contract/{name.split('.')[0]}.schema.json").read_text())
+    check = jsonschema.Draft202012Validator(schema)
     assert [e.message for row in rows(name) for e in check.iter_errors(row)] == []
 
 
@@ -54,6 +58,8 @@ def test_readme_shows_the_cost_of_the_real_messages():
 @pytest.mark.parametrize("path", PLANS)
 def test_the_window_holds_the_longest_request_and_its_answer(path):
     plan = yaml.safe_load((ROOT / path).read_text())
-    assert plan["dialog_export"] == "export/requests.v1.jsonl"
+    assert plan["dialog_export"] == f"export/{PLANS[path]}.v1.jsonl"
     window = int(plan["common"][plan["common"].index("--max-model-len") + 1])
-    assert max(r["tokens_in"] + r["max_tokens"] for r in rows("requests")) <= window
+    assert max(r["tokens_in"] + r["max_tokens"] for r in rows(PLANS[path])) <= window
+    if any(r.get("tools") for r in rows(PLANS[path])):
+        assert "--enable-auto-tool-choice" in plan["common"]  # without it vLLM refuses a request with tools

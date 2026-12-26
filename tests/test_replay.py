@@ -76,3 +76,15 @@ def test_drift_is_measured(replayed):
     moved = replayed[4]
     assert moved["requests"] == 1
     assert abs(moved["total_ms"]["p95"]) < 40
+
+
+def test_a_tool_call_is_not_recorded_as_an_empty_answer(tmp_path):
+    async def go():
+        origin = TestServer(make_app({"ttft_ms": 5, "tpot_ms": 1, "tool_call": True}))
+        await origin.start_server()
+        requests = [{"request_id": "a", "load_type": "dialog_replay", "body": BODY}]
+        saved = await record(str(origin.make_url("/v1")), requests, tmp_path / "trace.jsonl", label="x")
+        await origin.close()
+        return saved
+
+    assert asyncio.run(go()) == 0

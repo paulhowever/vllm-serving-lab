@@ -60,6 +60,7 @@ async def stream_chat(
         headers["X-Mock"] = json.dumps(mock)
     data = json.dumps(payload, ensure_ascii=False).encode()
     text: list[str] = []
+    called_tool = False
     parser = SSEParser()
     previous: float | None = None
 
@@ -88,9 +89,10 @@ async def stream_chat(
                         return record
                     _read_usage(record, message.get("usage"))
                     for choice in message.get("choices") or []:
-                        piece = (choice.get("delta") or {}).get("content")
-                        if piece:
-                            text.append(piece)
+                        delta = choice.get("delta") or {}
+                        if delta.get("content") or delta.get("tool_calls"):
+                            text.append(delta.get("content") or "")
+                            called_tool = called_tool or bool(delta.get("tool_calls"))
                             record.content_events += 1
                             if record.first_token_s is None:
                                 record.first_token_s = received
@@ -120,7 +122,7 @@ async def stream_chat(
         record.status = "empty_answer"
     if record.output_tokens is not None:
         record.token_source = "usage"
-    elif record.status == "ok" and count_tokens is not None:
+    elif record.status == "ok" and count_tokens is not None and not called_tool:  # a call is not in the text
         record.output_tokens, record.token_source = count_tokens("".join(text)), "tokenizer"
     return record
 

@@ -33,7 +33,8 @@ def request_key(body: dict) -> str:
 
 
 async def record(base_url: str, requests: list[dict], path: Path, label: str, model: str = "mock") -> int:
-    """One request at a time. Failed answers are not written: a replay must not turn them into good ones."""
+    """One request at a time. Failed answers and tool calls are not written:
+    a replay must not turn them into good or empty ones."""
     lines = [{"kind": "header", "label": label, "model": model}]
     async with aiohttp.ClientSession() as session:
         for request in requests:
@@ -46,7 +47,7 @@ async def record(base_url: str, requests: list[dict], path: Path, label: str, mo
 
             body = {**request["body"], "model": model}
             r = await stream_chat(session, base_url, body, request_id=request["request_id"], on_event=note)
-            if r.status != "ok":
+            if r.status != "ok" or r.content_events != len(events):  # a tool call: the trace keeps only text
                 continue
             lines.append(
                 {
