@@ -23,7 +23,7 @@ WORK = Path(os.environ.get("VLAB_WORK", "/tmp/vlab"))
 OUT = Path(os.environ.get("VLAB_OUT", "/kaggle/working"))
 
 STARTED = time.monotonic()
-# Everything together stays inside what is left of 4.5 hours of the card after two failed starts:
+# Everything together stays inside what is left of 4.5 hours of the card after three failed starts:
 # installing, measuring, the report and the archive. SESSION_S is also the --timeout of the push.
 SESSION_S = 15500
 INSTALL_S = 1800  # one installation step
@@ -38,6 +38,7 @@ NEW = {"vllm": "0.35.0", "backend": "cu130", "min_driver": 580}
 OLD = {"vllm": "0.32.0", "backend": "cu129", "min_driver": 525}
 
 
+SMI_PLACES = ["/opt/bin", "/usr/bin", "/usr/local/nvidia/bin", "/usr/lib/wsl/lib"]  # besides PATH
 HOSTS = [
     "https://pypi.org/simple/", "https://files.pythonhosted.org/", "https://wheels.vllm.ai/",
     "https://download.pytorch.org/whl/", "https://huggingface.co/",
@@ -87,7 +88,15 @@ def install(*command: str, attempts: int = 4) -> None:
 
 
 def card() -> str:
-    return subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=True).stdout
+    """What nvidia-smi says, or nothing. It does not stop the session: the network is still to be checked."""
+    print("/dev/nvidia*:", ", ".join(sorted(map(str, Path("/dev").glob("nvidia*")))) or "none", flush=True)
+    program = shutil.which("nvidia-smi", path=os.pathsep.join([os.environ.get("PATH", ""), *SMI_PLACES]))
+    if not program:
+        print("nvidia-smi: not found", flush=True)
+        return ""
+    os.environ["PATH"] = os.pathsep.join([os.environ.get("PATH", ""), str(Path(program).parent)])  # for the report
+    done = subprocess.run([program], capture_output=True, text=True)
+    return done.stdout + done.stderr
 
 
 def check_network(urls: list[str], attempts: int = 3) -> None:
@@ -140,8 +149,8 @@ def main() -> None:
     if not dry:
         smi = card()  # first of all: even a session that fails later shows its card
         print(smi, flush=True)
-        build = choose_build(smi)
         check_network(HOSTS)
+        build = choose_build(smi)  # after the network, so that one failed start tells about both
     uv = [shutil.which("uv") or ""]
     if not uv[0]:
         install(sys.executable, "-m", "pip", "install", "--quiet", "uv==0.12.17")

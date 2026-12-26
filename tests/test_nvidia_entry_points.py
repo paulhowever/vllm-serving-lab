@@ -64,7 +64,7 @@ def test_everything_fits_into_four_and_a_half_hours():
     budget = yaml.safe_load((ROOT / "plans" / "t4.yaml").read_text())["budget_s"]
     assert budget <= run_kaggle.HARD_STOP_S
     whole = run_kaggle.HARD_STOP_S + run_kaggle.GRACE_S + run_kaggle.REPORT_S + 300
-    assert whole <= run_kaggle.SESSION_S <= 4.5 * 3600 - 480  # two failed starts have used up to 480 s
+    assert whole <= run_kaggle.SESSION_S <= 4.5 * 3600 - 620  # three failed starts have used up to 620 s
 
 
 def test_a_session_without_network_still_shows_its_card(tmp_path, monkeypatch, capsys):
@@ -83,6 +83,32 @@ def test_a_session_without_network_still_shows_its_card(tmp_path, monkeypatch, c
     with pytest.raises(SystemExit, match="no network"):
         run_kaggle.main()
     assert "Driver Version: 580.10" in capsys.readouterr().out
+
+
+def test_a_session_without_a_card_still_reports_the_network(tmp_path, monkeypatch, capsys):
+    """Version 3 on Kaggle stopped at a missing nvidia-smi and left the network unknown."""
+    sys.path.insert(0, str(ROOT / "kaggle"))
+    import build
+
+    monkeypatch.setattr(run_kaggle, "WORK", tmp_path)
+    monkeypatch.setattr(run_kaggle, "PAYLOAD", build.payload())
+    monkeypatch.setattr(run_kaggle, "SMI_PLACES", [str(tmp_path / "nowhere")])
+    monkeypatch.setattr(run_kaggle, "check_network", lambda urls: print("network checked"))
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit, match="no driver"):
+        run_kaggle.main()
+    out = capsys.readouterr().out
+    assert "nvidia-smi: not found" in out and "/dev/nvidia*: none" in out and "network checked" in out
+
+
+def test_nvidia_smi_outside_the_path_is_found_and_put_on_it(tmp_path, monkeypatch):
+    smi = tmp_path / "nvidia-smi"
+    smi.write_text("#!/bin/sh\necho 'Driver Version: 580.10'\n")
+    smi.chmod(0o755)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setattr(run_kaggle, "SMI_PLACES", [str(tmp_path)])
+    assert "580.10" in run_kaggle.card()
+    assert subprocess.run(["nvidia-smi"], capture_output=True, text=True).stdout  # the report calls it by name
 
 
 def test_an_installation_step_is_tried_again(tmp_path, monkeypatch):
