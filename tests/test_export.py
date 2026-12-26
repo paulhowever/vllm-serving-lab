@@ -9,6 +9,8 @@ import yaml
 
 from vlab.contract import load_requests
 from vlab.message_cost import cost, table
+from vlab.prompts import ChatTokenizer
+from vlab.runner import Requests
 
 ROOT = Path(__file__).parent.parent
 EXPORT = ROOT / "export"
@@ -60,6 +62,21 @@ def test_the_window_holds_the_longest_request_and_its_answer(path):
     plan = yaml.safe_load((ROOT / path).read_text())
     assert plan["dialog_export"] == f"export/{PLANS[path]}.v1.jsonl"
     window = int(plan["common"][plan["common"].index("--max-model-len") + 1])
-    assert max(r["tokens_in"] + r["max_tokens"] for r in rows(PLANS[path])) <= window
+    count = ChatTokenizer.load().count_chat  # not the log: Ollama may have cut a prompt before counting it
+    assert max(count(r["messages"], r.get("tools")) + r["max_tokens"] for r in rows(PLANS[path])) <= window
     if any(r.get("tools") for r in rows(PLANS[path])):
         assert "--enable-auto-tool-choice" in plan["common"]  # without it vLLM refuses a request with tools
+
+
+def test_requests_left_out_are_named_with_a_reason():
+    plan = yaml.safe_load((ROOT / "plans/metal-agent-3b.yaml").read_text())
+    taken = Requests(plan).take("dialog_replay", 38, "x")
+    left = {r["request_id"].split("#")[0] for r in taken}
+    assert len(left) == 38 and not left & set(plan["dialog_skip"])
+    assert all(plan["dialog_skip"].values())
+
+
+def test_a_wrong_name_in_the_skip_list_is_refused():
+    plan = yaml.safe_load((ROOT / "plans/metal-agent-3b.yaml").read_text())
+    with pytest.raises(ValueError, match="no-such-request"):
+        Requests({**plan, "dialog_skip": {"no-such-request": "typo"}}).take("dialog_replay", 1, "x")

@@ -36,6 +36,11 @@ EVENTS = (
 PLACES = ("Тула", "Омск", "Пермь", "Казань", "Самара", "Томск", "Курск", "Псков", "Рязань", "Уфа")
 
 
+def _parsed(call: dict) -> dict:
+    """Arguments travel as a JSON string, the chat template wants the object."""
+    return {**call, "function": {**call["function"], "arguments": json.loads(call["function"]["arguments"])}}
+
+
 class ChatTokenizer:
     """The model's tokenizer with its own chat template, without loading the model."""
 
@@ -47,14 +52,17 @@ class ChatTokenizer:
     def load(cls, directory: Path = TOKENIZER_DIR) -> ChatTokenizer:
         config = json.loads((directory / "tokenizer_config.json").read_text())
         env = jinja2.Environment(trim_blocks=True, lstrip_blocks=True)
+        env.filters["tojson"] = lambda value, **_: json.dumps(value, ensure_ascii=False)  # as the server does
         return cls(Tokenizer.from_file(str(directory / "tokenizer.json")), env.from_string(config["chat_template"]))
 
-    def encode_chat(self, messages: list[dict]) -> list[int]:
-        text = self._template.render(messages=messages, add_generation_prompt=True)
+    def encode_chat(self, messages: list[dict], tools: list[dict] | None = None) -> list[int]:
+        messages = [{**m, "tool_calls": [_parsed(c) for c in m["tool_calls"]]} if m.get("tool_calls") else m
+                    for m in messages]
+        text = self._template.render(messages=messages, tools=tools, add_generation_prompt=True)
         return self._tokenizer.encode(text, add_special_tokens=False).ids
 
-    def count_chat(self, messages: list[dict]) -> int:
-        return len(self.encode_chat(messages))
+    def count_chat(self, messages: list[dict], tools: list[dict] | None = None) -> int:
+        return len(self.encode_chat(messages, tools))
 
     def count_text(self, text: str) -> int:
         return len(self._tokenizer.encode(text, add_special_tokens=False).ids)

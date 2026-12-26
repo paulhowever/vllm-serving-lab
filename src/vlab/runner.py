@@ -93,6 +93,7 @@ class Requests:
         self.model = plan["model"]
         self.tokenizer = ChatTokenizer.load()
         self.export = Path(plan.get("dialog_export", "contract/sample.requests.jsonl"))
+        self.skip: dict[str, str] = plan.get("dialog_skip", {})  # request_id -> why it is not sent
         self._built: dict[tuple[str, int], list[dict]] = {}
 
     def take(self, name: str, count: int, salt: str, seed_shift: int = 0) -> list[dict]:
@@ -111,6 +112,9 @@ class Requests:
 
     def _dialogs(self, count: int, salt: str) -> list[dict]:
         source = load_requests(self.export)
+        if unknown := set(self.skip) - {r["request_id"] for r in source}:
+            raise ValueError(f"dialog_skip names requests that {self.export} does not have: {sorted(unknown)}")
+        source = [r for r in source if r["request_id"] not in self.skip]
         # The export is shorter than a point. Each pass over it gets its own salt, so a full request
         # is never answered from the cache of its own earlier copy.
         return [
