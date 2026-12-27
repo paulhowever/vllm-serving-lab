@@ -4,9 +4,57 @@
 
 Стенд отвечает на два вопроса. При какой нагрузке потоковый сервер vLLM перестаёт укладываться в цели диалога продаж? Какую настройку выбрать для этих диалогов?
 
-**Что измерено:** настоящий vLLM 0.35.0 на видеокарте [NVIDIA T4](#измерено-на-nvidia-t4) и на Mac (Apple M5, Metal), а ещё заглушка с известной ёмкостью. **Чего нет:** настоящих диалогов первого проекта на T4. На карте измерены короткий образец диалогов и синтетические запросы, а сам экспорт — только на Mac.
+**Что измерено:** настоящий vLLM 0.35.0 на видеокарте NVIDIA T4 и на Mac (Apple M5, Metal), а ещё заглушка с известной ёмкостью.
 
-## Главный результат: диалоги первого проекта, Mac
+**Чего нет:** настоящих диалогов первого проекта на T4, они измерены [только на Mac](#репетиция-диалоги-первого-проекта-mac). На карте были короткий образец диалогов и синтетические запросы. Это одна карта, один день и небольшая модель, 1.5B.
+
+## Главный результат: одна NVIDIA T4
+
+27.12.2026, бесплатный Google Colab: Tesla T4 16 ГБ, драйвер 580.82.07, vLLM 0.35.0, `Qwen2.5-1.5B-Instruct`. Измерены все 84 точки плана, по три повтора. Цели: первый токен не позже 2 с (p95 TTFT), дальше не больше 45 мс на токен (p95 TPOT), ошибок не больше 1 %.
+
+**Сколько держит карта** с включённым префиксным кэшем:
+
+| Запросы | Держит, запр./с | Следующий уровень, запр./с | Что на нём ломается |
+|---|---|---|---|
+| образец диалогов, около 65 токенов | <!-- vlab nvidia-t4:offered:dialog_replay:base:0.75 -->11,21<!-- /vlab --> | <!-- vlab nvidia-t4:offered:dialog_replay:base:1 -->14,95<!-- /vlab --> | растёт очередь, p95 TTFT <!-- vlab nvidia-t4:point:dialog_replay:base:1:ttft_s:p95 -->4,25<!-- /vlab --> с |
+| `short`, 256 токенов | <!-- vlab nvidia-t4:offered:short:base:0.75 -->4,80<!-- /vlab --> | <!-- vlab nvidia-t4:offered:short:base:1 -->6,40<!-- /vlab --> | растёт очередь, p95 TTFT <!-- vlab nvidia-t4:point:short:base:1:ttft_s:p95 -->4,56<!-- /vlab --> с |
+| `long_shared`, 2 048 токенов, из них около 1 900 общих | <!-- vlab nvidia-t4:offered:long_shared:base:0.5 -->1,07<!-- /vlab --> | <!-- vlab nvidia-t4:offered:long_shared:base:0.75 -->1,60<!-- /vlab --> | p95 TPOT <!-- vlab nvidia-t4:point:long_shared:base:0.75:tpot_s:p95 -->70,4<!-- /vlab --> мс |
+| `long_unique`, 2 048 токенов, все разные | <!-- vlab nvidia-t4:offered:long_unique:base:0.5 -->0,19<!-- /vlab --> | <!-- vlab nvidia-t4:offered:long_unique:base:0.75 -->0,29<!-- /vlab --> | p95 TPOT <!-- vlab nvidia-t4:point:long_unique:base:0.75:tpot_s:p95 -->50,7<!-- /vlab --> мс |
+
+На коротких запросах сервер упирается в очередь, на длинных — в скорость генерации.
+
+**Что даёт префиксный кэш.** Длинные запросы с общим началом, нагрузка одна и та же:
+
+| Запросы | Запр./с | Кэш | TTFT p95, с | TPOT p95, мс | В пределах целей | Не дождались ответа за 60 с |
+|---|---|---|---|---|---|---|
+| `long_shared` | <!-- vlab nvidia-t4:offered:long_shared:base:0.75 -->1,60<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:long_shared:base:0.75:ttft_s:p95 -->0,46<!-- /vlab --> | <!-- vlab nvidia-t4:point:long_shared:base:0.75:tpot_s:p95 -->70,4<!-- /vlab --> | <!-- vlab nvidia-t4:share:long_shared:base:0.75 -->258 из 360<!-- /vlab --> | <!-- vlab nvidia-t4:failed:long_shared:base:0.75 -->0 из 360<!-- /vlab --> |
+| `long_shared` | <!-- vlab nvidia-t4:offered:long_shared:cache_off:0.75 -->1,60<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:ttft_s:p95 -->21,83<!-- /vlab --> | <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:tpot_s:p95 -->284,7<!-- /vlab --> | <!-- vlab nvidia-t4:share:long_shared:cache_off:0.75 -->0 из 360<!-- /vlab --> | <!-- vlab nvidia-t4:failed:long_shared:cache_off:0.75 -->240 из 360<!-- /vlab --> |
+
+Без кэша <!-- vlab nvidia-t4:failed:long_shared:cache_off:0.75 -->240 из 360<!-- /vlab --> запросов не дождались ответа, поэтому <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:ttft_s:p95 -->21,83<!-- /vlab --> с — это p95 только по остальным, на деле всё ещё хуже. С кэшем ответ получили все и первый токен приходил вовремя, но скорость генерации на этом уровне уже вне цели: карта держит <!-- vlab nvidia-t4:offered:long_shared:base:0.5 -->1,07<!-- /vlab --> запр./с. Сколько она держит без кэша, неизвестно: ниже <!-- vlab nvidia-t4:offered:long_shared:cache_off:0.75 -->1,60<!-- /vlab --> запр./с замеров без кэша нет.
+
+**Какую настройку выбрать:** кэш включать. На трёх сравнённых наборах он ничего не ухудшил, а без него при длинном общем начале сервер не справляется. У диалогов первого проекта начало общее: 618 токенов при медиане запроса 649. Сами они на T4 не измерены, для них есть только [замер на Mac](#репетиция-диалоги-первого-проекта-mac).
+
+## NVIDIA T4: подробности
+
+С числами Mac эти числа не смешиваются.
+
+**Кэш на других запросах.** Одна и та же нагрузка, кэш включён и выключен:
+
+| Запросы | Запр./с | Кэш | TTFT p95, с | TPOT p95, мс | В пределах целей | Не дождались ответа за 60 с |
+|---|---|---|---|---|---|---|
+| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:base:1 -->14,95<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:dialog_replay:base:1:ttft_s:p95 -->4,25<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:base:1:tpot_s:p95 -->29,8<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:base:1 -->2172 из 3363<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:base:1 -->0 из 3363<!-- /vlab --> |
+| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:cache_off:1 -->14,95<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:1:ttft_s:p95 -->6,32<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:1:tpot_s:p95 -->30,3<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:cache_off:1 -->1924 из 3363<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:cache_off:1 -->0 из 3363<!-- /vlab --> |
+| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:base:0.75 -->11,21<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:dialog_replay:base:0.75:ttft_s:p95 -->0,18<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:base:0.75:tpot_s:p95 -->27,0<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:base:0.75 -->2523 из 2523<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:base:0.75 -->0 из 2523<!-- /vlab --> |
+| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:cache_off:0.75 -->11,21<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:0.75:ttft_s:p95 -->0,21<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:0.75:tpot_s:p95 -->27,8<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:cache_off:0.75 -->2523 из 2523<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:cache_off:0.75 -->0 из 2523<!-- /vlab --> |
+
+- **Короткие диалоги:** предел один и тот же, с кэшем и без. Разница видна только при перегрузке: без кэша p95 TTFT меняется на <!-- vlab nvidia-t4:change:dialog_replay:cache_off:1:ttft_s -->+49 %<!-- /vlab -->.
+- **Разные начала, `long_unique`:** кэш ничего не меняет, p95 TTFT <!-- vlab nvidia-t4:point:long_unique:base:0.75:ttft_s:p95 -->1,73<!-- /vlab --> и <!-- vlab nvidia-t4:point:long_unique:cache_off:0.75:ttft_s:p95 -->1,72<!-- /vlab --> с. Так и должно быть, это контроль.
+
+**`max_num_batched_tokens=512` не помогает.** На `long_unique` при <!-- vlab nvidia-t4:offered:long_unique:base:0.75 -->0,29<!-- /vlab --> запр./с p95 TPOT изменился на <!-- vlab nvidia-t4:change:long_unique:batch512:0.75:tpot_s -->−4 %<!-- /vlab -->, а гипотеза плана требовала снижения хотя бы на 10 %. Она опровергнута, остаётся значение 2 048.
+
+Все точки, время prefill и decode, загрузка и память карты: [results/nvidia-t4/report.md](results/nvidia-t4/report.md).
+
+## Репетиция: диалоги первого проекта, Mac
 
 **Для диалогов первого проекта префиксный кэш должен быть включён.** Измерено 26.12.2026 на Apple M5, Metal, не на NVIDIA. Запросы взяты из журнала `renewal-agent-n8n`: 342 штуки, медиана 649 токенов, первые 618 одинаковы у всех. Сами диалоги вымышленные.
 
@@ -34,49 +82,13 @@
 
 **Что держит этот Mac на синтетических наборах,** модель 1.5B. `short` и `long_shared` укладываются в цели при половине ёмкости, это <!-- vlab metal:offered:short:base:0.5 -->0,87<!-- /vlab --> запроса в секунду; следующий измеренный уровень, 1,25 ёмкости, уже перегрузка. `long_unique` и образец диалогов не укладываются и при половине: p95 TPOT <!-- vlab metal:point:long_unique:base:0.5:tpot_s:p95 -->56,9<!-- /vlab --> и <!-- vlab metal:point:dialog_replay:base:0.5:tpot_s:p95 -->48,0<!-- /vlab --> мс при цели 45.
 
-## Измерено на NVIDIA T4
-
-27.12.2026, бесплатный Google Colab: одна Tesla T4 16 ГБ, драйвер 580.82.07, vLLM 0.35.0, `Qwen2.5-1.5B-Instruct`. Измерены все 84 точки плана, по три повтора. С числами Mac эти числа не смешиваются.
-
-**Сколько держит карта** с включённым кэшем. Цели те же: p95 TTFT не больше 2 с, p95 TPOT не больше 45 мс.
-
-| Запросы | Держит, запр./с | Следующий уровень, запр./с | Что на нём ломается |
-|---|---|---|---|
-| образец диалогов, около 65 токенов | <!-- vlab nvidia-t4:offered:dialog_replay:base:0.75 -->11,21<!-- /vlab --> | <!-- vlab nvidia-t4:offered:dialog_replay:base:1 -->14,95<!-- /vlab --> | растёт очередь, p95 TTFT <!-- vlab nvidia-t4:point:dialog_replay:base:1:ttft_s:p95 -->4,25<!-- /vlab --> с |
-| `short`, 256 токенов | <!-- vlab nvidia-t4:offered:short:base:0.75 -->4,80<!-- /vlab --> | <!-- vlab nvidia-t4:offered:short:base:1 -->6,40<!-- /vlab --> | растёт очередь, p95 TTFT <!-- vlab nvidia-t4:point:short:base:1:ttft_s:p95 -->4,56<!-- /vlab --> с |
-| `long_shared`, 2 048 токенов, из них около 1 900 общих | <!-- vlab nvidia-t4:offered:long_shared:base:0.5 -->1,07<!-- /vlab --> | <!-- vlab nvidia-t4:offered:long_shared:base:0.75 -->1,60<!-- /vlab --> | p95 TPOT <!-- vlab nvidia-t4:point:long_shared:base:0.75:tpot_s:p95 -->70,4<!-- /vlab --> мс |
-| `long_unique`, 2 048 токенов, все разные | <!-- vlab nvidia-t4:offered:long_unique:base:0.5 -->0,19<!-- /vlab --> | <!-- vlab nvidia-t4:offered:long_unique:base:0.75 -->0,29<!-- /vlab --> | p95 TPOT <!-- vlab nvidia-t4:point:long_unique:base:0.75:tpot_s:p95 -->50,7<!-- /vlab --> мс |
-
-На коротких запросах сервер упирается в очередь, на длинных — в скорость генерации.
-
-**Префиксный кэш.** Одна и та же нагрузка, кэш включён и выключен:
-
-| Запросы | Запр./с | Кэш | TTFT p95, с | TPOT p95, мс | В пределах целей | Не дождались ответа за 60 с |
-|---|---|---|---|---|---|---|
-| `long_shared` | <!-- vlab nvidia-t4:offered:long_shared:base:0.75 -->1,60<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:long_shared:base:0.75:ttft_s:p95 -->0,46<!-- /vlab --> | <!-- vlab nvidia-t4:point:long_shared:base:0.75:tpot_s:p95 -->70,4<!-- /vlab --> | <!-- vlab nvidia-t4:share:long_shared:base:0.75 -->258 из 360<!-- /vlab --> | <!-- vlab nvidia-t4:failed:long_shared:base:0.75 -->0 из 360<!-- /vlab --> |
-| `long_shared` | <!-- vlab nvidia-t4:offered:long_shared:cache_off:0.75 -->1,60<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:ttft_s:p95 -->21,83<!-- /vlab --> | <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:tpot_s:p95 -->284,7<!-- /vlab --> | <!-- vlab nvidia-t4:share:long_shared:cache_off:0.75 -->0 из 360<!-- /vlab --> | <!-- vlab nvidia-t4:failed:long_shared:cache_off:0.75 -->240 из 360<!-- /vlab --> |
-| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:base:1 -->14,95<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:dialog_replay:base:1:ttft_s:p95 -->4,25<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:base:1:tpot_s:p95 -->29,8<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:base:1 -->2172 из 3363<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:base:1 -->0 из 3363<!-- /vlab --> |
-| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:cache_off:1 -->14,95<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:1:ttft_s:p95 -->6,32<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:1:tpot_s:p95 -->30,3<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:cache_off:1 -->1924 из 3363<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:cache_off:1 -->0 из 3363<!-- /vlab --> |
-| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:base:0.75 -->11,21<!-- /vlab --> | включён | <!-- vlab nvidia-t4:point:dialog_replay:base:0.75:ttft_s:p95 -->0,18<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:base:0.75:tpot_s:p95 -->27,0<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:base:0.75 -->2523 из 2523<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:base:0.75 -->0 из 2523<!-- /vlab --> |
-| образец диалогов | <!-- vlab nvidia-t4:offered:dialog_replay:cache_off:0.75 -->11,21<!-- /vlab --> | выключен | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:0.75:ttft_s:p95 -->0,21<!-- /vlab --> | <!-- vlab nvidia-t4:point:dialog_replay:cache_off:0.75:tpot_s:p95 -->27,8<!-- /vlab --> | <!-- vlab nvidia-t4:share:dialog_replay:cache_off:0.75 -->2523 из 2523<!-- /vlab --> | <!-- vlab nvidia-t4:failed:dialog_replay:cache_off:0.75 -->0 из 2523<!-- /vlab --> |
-
-- **Длинное общее начало:** без кэша сервер не справляется. Его TTFT и TPOT посчитаны только по дождавшимся ответам, на деле всё ещё хуже. С кэшем первое слово приходит вовремя, но скорость генерации на этом уровне уже вне цели.
-- **Короткие диалоги:** предел один и тот же, с кэшем и без. Разница видна только при перегрузке: без кэша p95 TTFT меняется на <!-- vlab nvidia-t4:change:dialog_replay:cache_off:1:ttft_s -->+49 %<!-- /vlab -->.
-- **Разные начала:** кэш ничего не меняет, p95 TTFT <!-- vlab nvidia-t4:point:long_unique:base:0.75:ttft_s:p95 -->1,73<!-- /vlab --> и <!-- vlab nvidia-t4:point:long_unique:cache_off:0.75:ttft_s:p95 -->1,72<!-- /vlab --> с. Так и должно быть, это контроль.
-
-**Какую настройку выбрать:** кэш включать. На трёх сравнённых наборах он ничего не ухудшил, а без него при длинном общем начале сервер не справляется. У диалогов первого проекта начало общее: 618 токенов при медиане запроса 649. Сами они на T4 не измерены, для них есть только [замер на Mac](#главный-результат-диалоги-первого-проекта-mac).
-
-**`max_num_batched_tokens=512` не помогает.** На `long_unique` при <!-- vlab nvidia-t4:offered:long_unique:base:0.75 -->0,29<!-- /vlab --> запр./с p95 TPOT изменился на <!-- vlab nvidia-t4:change:long_unique:batch512:0.75:tpot_s -->−4 %<!-- /vlab -->, а гипотеза плана требовала снижения хотя бы на 10 %. Она опровергнута, остаётся значение 2 048.
-
-Все точки, время prefill и decode, загрузка и память карты: [results/nvidia-t4/report.md](results/nvidia-t4/report.md).
-
 ## Пример неудачи
 
 Набор `short`, нагрузка в 1,25 раза выше ёмкости. Очередь дошла до <!-- vlab metal:waiting:short:base:1.25 -->17<!-- /vlab --> запросов, p95 TTFT вырос с <!-- vlab metal:point:short:base:0.5:ttft_s:p95 -->0,15<!-- /vlab --> до <!-- vlab metal:point:short:base:1.25:ttft_s:p95 -->8,86<!-- /vlab --> с. TPOT при этом изменился мало: <!-- vlab metal:point:short:base:0.5:tpot_s:p95 -->30,8<!-- /vlab --> и <!-- vlab metal:point:short:base:1.25:tpot_s:p95 -->34,2<!-- /vlab --> мс, всё ещё в пределах цели. Клиент ждёт не генерацию, а своей очереди, и по одному TPOT перегрузку не заметить.
 
 ![TTFT каждого запроса и длина очереди при нагрузке ниже и выше ёмкости](results/metal/overload.svg)
 
-**Настройка, которая не подтвердилась.** Я ждал, что `max_num_batched_tokens=512` снизит p95 TPOT на длинных уникальных запросах хотя бы на 10 %, а TTFT вырастет. TPOT изменился на <!-- vlab metal:change:long_unique:batch512:0.5:tpot_s -->−7 %<!-- /vlab -->, TTFT на <!-- vlab metal:change:long_unique:batch512:0.5:ttft_s -->−15 %<!-- /vlab -->. В пределы целей уложилось <!-- vlab metal:share:long_unique:batch512:0.5 -->40 из 57<!-- /vlab --> запросов против <!-- vlab metal:share:long_unique:base:0.5 -->45 из 57<!-- /vlab -->. Выигрыша для целей нет. Гипотеза в плане записана для уровня 0,75, а на Mac измерен только 0,5. На T4 она проверена на своём уровне и [тоже не подтвердилась](#измерено-на-nvidia-t4).
+**Настройка, которая не подтвердилась.** Я ждал, что `max_num_batched_tokens=512` снизит p95 TPOT на длинных уникальных запросах хотя бы на 10 %, а TTFT вырастет. TPOT изменился на <!-- vlab metal:change:long_unique:batch512:0.5:tpot_s -->−7 %<!-- /vlab -->, TTFT на <!-- vlab metal:change:long_unique:batch512:0.5:ttft_s -->−15 %<!-- /vlab -->. В пределы целей уложилось <!-- vlab metal:share:long_unique:batch512:0.5 -->40 из 57<!-- /vlab --> запросов против <!-- vlab metal:share:long_unique:base:0.5 -->45 из 57<!-- /vlab -->. Выигрыша для целей нет. Гипотеза в плане записана для уровня 0,75, а на Mac измерен только 0,5. На T4 она проверена на своём уровне и [тоже не подтвердилась](#nvidia-t4-подробности).
 
 ## Все точки репетиции на Mac
 
