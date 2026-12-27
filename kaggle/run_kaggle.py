@@ -34,7 +34,9 @@ REPORT_S = 300
 
 # vLLM 0.35.0 is built for CUDA 13 and needs driver R580 or newer. 0.32.0 is the last release with
 # CUDA 12.9 binaries (docs/getting_started/installation/gpu.cuda.inc.md of the 0.35.0 tag).
-NEW = {"vllm": "0.35.0", "backend": "cu130", "min_driver": 580}
+# The new one is taken from PyPI, where vLLM and PyTorch are the CUDA 13.0 builds too: the cu130 index
+# of PyTorch stops at torchaudio 2.11.0, and vLLM 0.35.0 needs 2.11.1.
+NEW = {"vllm": "0.35.0", "backend": None, "min_driver": 580}
 OLD = {"vllm": "0.32.0", "backend": "cu129", "min_driver": 525}
 
 
@@ -54,6 +56,25 @@ def choose_build(nvidia_smi: str) -> dict:
         if driver >= build["min_driver"]:
             return build
     raise SystemExit(f"driver {driver} is too old for both vLLM builds")
+
+
+def packages(build: dict) -> list[str]:
+    """What `uv pip` is asked for."""
+    wanted = [f"vllm=={build['vllm']}"]
+    if build["backend"]:
+        index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"
+        wanted += ["--extra-index-url", index, f"--torch-backend={build['backend']}"]
+    return wanted
+
+
+def check_packages(uv: list[str]) -> None:
+    """Both builds can be put together for the machine with the card. Only descriptions are downloaded."""
+    for build in (NEW, OLD):
+        name, *options = packages(build)
+        target = ["--python-version", "3.12", "--python-platform", "x86_64-manylinux_2_28"]
+        subprocess.run([*uv, "pip", "compile", "--quiet", "-", *target, *options],
+                       input=name, text=True, check=True, stdout=subprocess.DEVNULL)
+        print(f"can be installed: {name}", flush=True)
 
 
 def run(*command: str, timeout: float | None = None, **env: str) -> None:
@@ -161,15 +182,12 @@ def main() -> None:
     out = OUT / ("dry-run" if dry else "nvidia-t4")
 
     if dry:
+        check_packages(uv)
         finish(out, python, "plans/t4.yaml", "--dry-run")
     else:
         venv = WORK / "vllm"
         run(*uv, "venv", "--quiet", "--python", "3.12", str(venv))
-        index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"
-        install(
-            *uv, "pip", "install", "--quiet", "--python", str(venv / "bin/python"), f"vllm=={build['vllm']}",
-            "--extra-index-url", index, f"--torch-backend={build['backend']}",
-        )
+        install(*uv, "pip", "install", "--quiet", "--python", str(venv / "bin/python"), *packages(build))
         out.mkdir(parents=True, exist_ok=True)
         freeze = subprocess.run(
             [*uv, "pip", "freeze", "--python", str(venv / "bin/python")], capture_output=True, text=True, check=True

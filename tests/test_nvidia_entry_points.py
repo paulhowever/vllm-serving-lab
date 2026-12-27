@@ -25,6 +25,22 @@ def test_build_is_chosen_by_the_driver(driver, vllm):
     assert run_kaggle.choose_build(SMI.format(driver))["vllm"] == vllm
 
 
+def test_the_new_build_comes_from_pypi_and_the_old_one_from_its_cuda_index():
+    """The cu130 index of PyTorch has no torchaudio 2.11.1, which vLLM 0.35.0 needs: the first start on Colab failed."""
+    assert run_kaggle.packages(run_kaggle.NEW) == ["vllm==0.35.0"]
+    old = run_kaggle.packages(run_kaggle.OLD)
+    assert old[0] == "vllm==0.32.0"
+    assert "https://wheels.vllm.ai/0.32.0/cu129" in old and "--torch-backend=cu129" in old
+
+
+def test_a_dry_run_notices_packages_that_cannot_be_installed(tmp_path):
+    fake = tmp_path / "uv"
+    fake.write_text('#!/bin/sh\necho "$@" >> "$0.calls"\ncat > /dev/null\nexit 1\n')
+    fake.chmod(0o755)
+    with pytest.raises(subprocess.CalledProcessError):
+        run_kaggle.check_packages([str(fake)])
+    assert "pip compile" in (tmp_path / "uv.calls").read_text()
+
 @pytest.mark.parametrize("smi", ["", SMI.format(470)])
 def test_no_card_or_an_old_driver_stops_the_script(smi):
     with pytest.raises(SystemExit):
