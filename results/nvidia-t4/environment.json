@@ -1,0 +1,24 @@
+{
+  "recorded_at": "2026-12-27T11:06:21+00:00",
+  "platform": "nvidia",
+  "engine": {
+    "name": "vllm",
+    "version": "0.35.0",
+    "served_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "max_model_len": 4096
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "nvidia_smi": "Sun Dec 27 11:06:21 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 580.82.07              Driver Version: 580.82.07      CUDA Version: 13.0     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n| N/A   44C    P0             25W /   70W |   13103MiB /  15360MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|    0   N/A  N/A            1826      C   VLLM::EngineCore                      13100MiB |\n+-----------------------------------------------------------------------------------------+",
+  "gpu": "Tesla T4, 15360 MiB, 580.82.07, 7.5",
+  "chip": null,
+  "memory_bytes": 13605818368,
+  "cpu_count": 2,
+  "os": "Linux 6.6.159+ x86_64",
+  "python": "3.12.3",
+  "packages": {
+    "aiohttp": "3.14.5",
+    "tokenizers": "0.23.3"
+  },
+  "commands": {}
+}

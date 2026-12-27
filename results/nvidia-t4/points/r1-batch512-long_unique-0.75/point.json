@@ -1,0 +1,19 @@
+{
+  "id": "r1-batch512-long_unique-0.75",
+  "block": "B3",
+  "config": "batch512",
+  "set": "long_unique",
+  "level": 0.75,
+  "repeat": 1,
+  "offered_per_s": 0.28750000000000003,
+  "scheduled": 26,
+  "sent": 26,
+  "schedule_sha256": "b3e3c486a47a2ff474c6084fe8015f0abe84aa79666cc3186a16d24057382392",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 0.3333333333333333,
+  "server_start": 4,
+  "recorded_at": "2026-12-27T12:01:36+00:00"
+}

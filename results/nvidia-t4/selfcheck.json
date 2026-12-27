@@ -1,0 +1,74 @@
+{
+  "verified_rate_per_s": 15.0,
+  "tried": [
+    {
+      "rate_per_s": 180,
+      "duration_s": 30,
+      "requests": 5364,
+      "ok": 5364,
+      "events": 691956,
+      "peak_in_flight": 3227,
+      "send_lag_ms": {
+        "p50": 28.175242478567952,
+        "p95": 101.5004336676925
+      },
+      "event_delay_ms": {
+        "p50": 36.7548490000047,
+        "p95": 101.27182924998124
+      },
+      "ttft_excess_ms": {
+        "p50": 700.001613049389,
+        "p95": 1609.1989322594063
+      },
+      "planned_rate_per_s": 60,
+      "limit_ms": 20,
+      "passed": false
+    },
+    {
+      "rate_per_s": 90.0,
+      "duration_s": 30,
+      "requests": 2699,
+      "ok": 2699,
+      "events": 348171,
+      "peak_in_flight": 159,
+      "send_lag_ms": {
+        "p50": 0.6163386617004107,
+        "p95": 7.933522066224439
+      },
+      "event_delay_ms": {
+        "p50": 0.22329500001205815,
+        "p95": 9.522426000017958
+      },
+      "ttft_excess_ms": {
+        "p50": 5.06867224177085,
+        "p95": 78.00206276923517
+      },
+      "planned_rate_per_s": 30.0,
+      "limit_ms": 20,
+      "passed": false
+    },
+    {
+      "rate_per_s": 45.0,
+      "duration_s": 30,
+      "requests": 1331,
+      "ok": 1331,
+      "events": 171699,
+      "peak_in_flight": 85,
+      "send_lag_ms": {
+        "p50": 0.5899295015865391,
+        "p95": 1.5252501016504993
+      },
+      "event_delay_ms": {
+        "p50": 0.15239499998642714,
+        "p95": 0.9426565999888231
+      },
+      "ttft_excess_ms": {
+        "p50": 2.873459409522633,
+        "p95": 5.006826511896628
+      },
+      "planned_rate_per_s": 15.0,
+      "limit_ms": 20,
+      "passed": true
+    }
+  ]
+}

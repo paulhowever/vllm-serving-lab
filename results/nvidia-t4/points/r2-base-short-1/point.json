@@ -1,0 +1,19 @@
+{
+  "id": "r2-base-short-1",
+  "block": "B1",
+  "config": "base",
+  "set": "short",
+  "level": 1.0,
+  "repeat": 2,
+  "offered_per_s": 6.4,
+  "scheduled": 576,
+  "sent": 576,
+  "schedule_sha256": "3794605e7559dc6ac63e7bd755920701dada7ebb4720798d27eecd39e96e8afc",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 6.04,
+  "server_start": 6,
+  "recorded_at": "2026-12-27T12:29:04+00:00"
+}

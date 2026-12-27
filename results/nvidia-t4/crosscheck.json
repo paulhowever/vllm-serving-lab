@@ -1,0 +1,3 @@
+{
+  "failed": "vllm bench serve ended with code 1, see bench/bench.log"
+}

@@ -57,6 +57,11 @@ def hidden(run: dict, name: str, config: str, level: str) -> str:
     return f"{sum(c['timing_hidden'] for c in clients)} из {sum(c['finished'] for c in clients)}"
 
 
+def failed(run: dict, name: str, config: str, level: str) -> str:
+    clients = [p["client"] for p in _points(run, name, config, level)]
+    return f"{sum(c['errors'] for c in clients)} из {sum(c['requests'] for c in clients)}"
+
+
 def waiting(run: dict, name: str, config: str, level: str) -> str:
     return _middle([p["engine"]["waiting_max"] for p in _points(run, name, config, level)], 0)
 
@@ -104,6 +109,7 @@ def load(run: dict) -> str:
 
 VALUES = {
     "point": point, "share": share, "sent": sent, "measured": measured, "hidden": hidden,
+    "failed": failed,
     "waiting": waiting, "hits": hits, "offered": offered, "change": change,
     "capacity": capacity, "load": load, "limits": report.limits_table, "comparison": report.comparison_table,
     "crosscheck": report.crosscheck_text, "environment": report.environment_table, "selfcheck": report.selfcheck_line,

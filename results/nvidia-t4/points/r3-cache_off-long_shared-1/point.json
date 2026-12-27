@@ -1,0 +1,19 @@
+{
+  "id": "r3-cache_off-long_shared-1",
+  "block": "B2",
+  "config": "cache_off",
+  "set": "long_shared",
+  "level": 1.0,
+  "repeat": 3,
+  "offered_per_s": 2.1333333333333333,
+  "scheduled": 192,
+  "sent": 192,
+  "schedule_sha256": "868a6295f861261594056a7054f544acce5c3651e8f00639eae9ec57629181f3",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 0.4266666666666667,
+  "server_start": 8,
+  "recorded_at": "2026-12-27T13:06:36+00:00"
+}

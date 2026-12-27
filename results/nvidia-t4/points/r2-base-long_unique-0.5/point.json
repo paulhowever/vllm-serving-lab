@@ -1,0 +1,19 @@
+{
+  "id": "r2-base-long_unique-0.5",
+  "block": "B1",
+  "config": "base",
+  "set": "long_unique",
+  "level": 0.5,
+  "repeat": 2,
+  "offered_per_s": 0.19166666666666668,
+  "scheduled": 17,
+  "sent": 17,
+  "schedule_sha256": "2becfdb6472b5196acc21be4cf110a9b509fadf4448dbd60204e66136a2d53be",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 0.18666666666666668,
+  "server_start": 6,
+  "recorded_at": "2026-12-27T12:22:35+00:00"
+}

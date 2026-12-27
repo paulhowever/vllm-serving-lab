@@ -41,6 +41,21 @@ def test_a_dry_run_notices_packages_that_cannot_be_installed(tmp_path):
         run_kaggle.check_packages([str(fake)])
     assert "pip compile" in (tmp_path / "uv.calls").read_text()
 
+
+@pytest.mark.parametrize("build", [run_kaggle.NEW, run_kaggle.OLD], ids=lambda b: b["vllm"])
+def test_vllm_is_installed_together_with_its_benchmark(tmp_path, build):
+    """`vllm bench serve` needs an extra: on the T4 the comparison with it failed after 84 measured points."""
+    fake = tmp_path / "uv"
+    fake.write_text('#!/bin/sh\necho "$@" >> "$0.calls"\ncat >> "$0.input"\n')
+    fake.chmod(0o755)
+    run_kaggle.install_vllm([str(fake)], "some/python", build)
+    (command,) = (tmp_path / "uv.calls").read_text().splitlines()
+    assert f"vllm[bench]=={build['vllm']}" in command.split()
+    assert ("--torch-backend=cu129" in command) == (build is run_kaggle.OLD)
+    run_kaggle.check_packages([str(fake)])
+    assert f"vllm[bench]=={build['vllm']}" in (tmp_path / "uv.input").read_text()
+
+
 @pytest.mark.parametrize("smi", ["", SMI.format(470)])
 def test_no_card_or_an_old_driver_stops_the_script(smi):
     with pytest.raises(SystemExit):

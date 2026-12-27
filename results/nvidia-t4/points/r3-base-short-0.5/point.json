@@ -1,0 +1,19 @@
+{
+  "id": "r3-base-short-0.5",
+  "block": "B1",
+  "config": "base",
+  "set": "short",
+  "level": 0.5,
+  "repeat": 3,
+  "offered_per_s": 3.2,
+  "scheduled": 288,
+  "sent": 288,
+  "schedule_sha256": "09fc04228c6868878c9655d74a669245b27c0b88e5b729c2ad651f04f34113f5",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 3.2533333333333334,
+  "server_start": 9,
+  "recorded_at": "2026-12-27T13:22:45+00:00"
+}

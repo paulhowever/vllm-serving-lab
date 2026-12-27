@@ -1,0 +1,19 @@
+{
+  "id": "r2-base-long_shared-0.5",
+  "block": "B1",
+  "config": "base",
+  "set": "long_shared",
+  "level": 0.5,
+  "repeat": 2,
+  "offered_per_s": 1.0666666666666667,
+  "scheduled": 96,
+  "sent": 96,
+  "schedule_sha256": "72c1d8641a9050185a68fd886268132d2ce9e3c8269ca5f055dac383240eaaac",
+  "window_s": [
+    15.0,
+    90.0
+  ],
+  "completed_per_s": 1.0666666666666667,
+  "server_start": 6,
+  "recorded_at": "2026-12-27T12:35:49+00:00"
+}

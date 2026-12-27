@@ -1,0 +1,111 @@
+name: nvidia-t4
+platform: nvidia
+label: vLLM на NVIDIA T4
+model: Qwen/Qwen2.5-1.5B-Instruct
+revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+limits:
+  ttft_s: 2.0
+  tpot_s: 0.045
+  error_share: 0.01
+point:
+  warmup_s: 15
+  measure_s: 75
+  timeout_s: 60
+max_rate_per_s: 60
+selfcheck:
+  duration_s: 30
+  limit_ms: 20
+calibration:
+  config: base
+  concurrency: 32
+  warmup_s: 15
+  measure_s: 60
+  requests: 1500
+seed: 20261225
+budget_s: 14500
+common:
+- --dtype
+- half
+- --max-model-len
+- '4096'
+- --gpu-memory-utilization
+- '0.9'
+- --max-num-seqs
+- '32'
+- --enable-prompt-tokens-details
+configs:
+  base:
+  - --enable-prefix-caching
+  - --max-num-batched-tokens
+  - '2048'
+  cache_off:
+  - --no-enable-prefix-caching
+  - --max-num-batched-tokens
+  - '2048'
+  batch512:
+  - --enable-prefix-caching
+  - --max-num-batched-tokens
+  - '512'
+blocks:
+- name: B1
+  configs:
+  - base
+  sets:
+  - short
+  - long_unique
+  - long_shared
+  levels:
+  - 0.25
+  - 0.5
+  - 0.75
+  - 1.0
+  - 1.25
+  repeats: 3
+- name: B2
+  configs:
+  - cache_off
+  sets:
+  - long_unique
+  - long_shared
+  - dialog_replay
+  levels:
+  - 0.75
+  - 1.0
+  repeats: 3
+- name: B3
+  configs:
+  - batch512
+  sets:
+  - long_unique
+  - dialog_replay
+  levels:
+  - 0.75
+  - 1.0
+  repeats: 3
+- name: B4
+  configs:
+  - base
+  sets:
+  - dialog_replay
+  levels:
+  - 0.5
+  - 0.75
+  - 1.0
+  repeats: 3
+dialog_export: contract/sample.requests.jsonl
+crosscheck:
+  config: base
+  set: short
+  level: 0.5
+  requests: 100
+engine:
+  launcher: process
+  command:
+  - $VLAB_VLLM
+  - serve
+  - --port
+  - '{port}'
+  port: 8000
+  ready_timeout_s: 1200
+  bench:
+  - $VLAB_VLLM

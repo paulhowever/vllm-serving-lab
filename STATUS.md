@@ -1,6 +1,6 @@
 # Состояние работы
 
-Обновлено 26.12.2026. Коммиты только локальные, на GitHub ничего не отправлено. Числа со служебными метками собираются из `results/` командой `make report`.
+Обновлено 27.12.2026. На GitHub, в закрытом репозитории, лежит версия `6f02acb`; более новые коммиты только локальные. Числа со служебными метками собираются из `results/` командой `make report`.
 
 ## Сделано, проверено, осталось
 
@@ -14,11 +14,21 @@
 | Сверка с `vllm bench serve` | [results/metal/crosscheck.json](results/metal/crosscheck.json) | в том же прогоне | — |
 | Helm chart | `chart/vllm`, [журнал](results/kind/kind-check.log) | `make kind-check`: 6 проверок, кластер удалён | запуск на узле с GPU |
 | Prometheus и Grafana | `compose.observability.yaml`, `observability/` | `make test`: имена метрик по образцу с vLLM 0.35.0; `make observability-check` на живом vLLM: [все 15 запросов вернули данные](results/observability/dashboard-check.json) | — |
-| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке: 28 точек из 28. 26.12 закрытый скрипт запущен четыре раза с разрешения Павла, T4 в настройках включена. Kaggle выдал машину без карты и без сети; результата нет | 27.12 решено измерять в Google Colab тем же скриптом |
+| **Прогон на NVIDIA T4** | [results/nvidia-t4/report.md](results/nvidia-t4/report.md) | 27.12, Google Colab: 84 точки из 84; числа пересчитаны из сырых записей отдельным кодом; `make report-nvidia` | настоящий экспорт диалогов на T4 |
+| NVIDIA через Kaggle | `kaggle/` | `make kaggle-dry-run` на заглушке: 28 точек из 28. 26.12 закрытый скрипт запущен четыре раза с разрешения Павла, T4 в настройках включена. Kaggle выдал машину без карты и без сети; результата нет | не нужен: измерено в Google Colab тем же скриптом |
 | NVIDIA на арендованной машине | `compose.nvidia.yaml` | план на заглушке: `make dry-run`; файл: `docker compose -f compose.nvidia.yaml config`. Сам контейнер не запускался | запасной путь, сейчас не используется: `make setup && make nvidia-run` |
 | Диалоги первого проекта | [export/](export), [3B](results/metal-export-3b/report.md), [1.5B](results/metal-export/report.md), [запросы агента](results/metal-agent-3b/report.md) | `make rehearsal-export`: по 12 точек из 12; числа пересчитаны из сырых записей отдельным кодом; `make report-export` | В плане T4 остаётся образец контракта: разрешение на Kaggle не включало файлы других проектов |
 | Совместный прогон с n8n | [results/joint/report.md](results/joint/report.md), `src/vlab/serve.py`, `joint.py` | 26.12, 03:57–04:08: шесть повторов по 120 разговоров, 1 440 вызовов, ошибок нет; `make report-joint` | вариант агента: серверу нужны `--enable-auto-tool-choice` и `--tool-call-parser hermes` |
 | Независимое ревью кода и метода | раздел ниже | три прохода, 7, 2 и 2 находки P1, все исправлены | — |
+
+## Прогон на T4 в Google Colab
+
+- **Когда:** 27.12.2026, с 13:59:55 до 16:39 по Москве, около 9 550 с машины с картой. Бесплатный Colab, закрытый ноутбук, внутри только код стенда.
+- **Чем:** Tesla T4, драйвер 580.82.07, vLLM 0.35.0, `Qwen2.5-1.5B-Instruct`, коммит `5d9d0b8`. Готово 84 точки из 84, не сделанных нет.
+- **Гипотеза 1, планировщик, опровергнута:** при `max_num_batched_tokens=512` p95 TPOT на `long_unique` изменился на <!-- vlab nvidia-t4:change:long_unique:batch512:0.75:tpot_s -->−4 %<!-- /vlab -->, а нужно было снижение хотя бы на 10 %.
+- **Гипотеза 2, кэш, подтвердилась:** на `long_shared` p95 TTFT <!-- vlab nvidia-t4:point:long_shared:base:0.75:ttft_s:p95 -->0,46<!-- /vlab --> с с кэшем и <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:ttft_s:p95 -->21,83<!-- /vlab --> с без него, на `long_unique` разница внутри разброса.
+- **Сверка с `vllm bench serve` в самом прогоне не удалась:** без дополнения `vllm[bench]` в окружении нет `pandas`. Скрипт теперь ставит `vllm[bench]` сразу. Сверка снята отдельно на той же машине, с 16:49 до 16:52, но её файл с Colab ещё не забран, поэтому в отчёте она пока отмечена как неудачная.
+- **Первый запуск** в 13:54 остановился через 2 минуты на установке, до модели не дошло.
 
 ## Прогон на Kaggle: четыре попытки, чисел нет
 
@@ -88,10 +98,11 @@ uvx --from kaggle==2.2.6 kaggle kernels output paulhowever/vllm-serving-lab-t4 -
 
 ## Строки для резюме
 
-У каждой строки свой источник. На NVIDIA ничего не измерено, поэтому слов «на GPU NVIDIA» в них нет.
+У каждой строки свой источник. На NVIDIA T4 измерены образец диалогов и синтетика, на Mac — ещё и запросы своего агента. Эти числа в одной строке не смешиваются.
 
 **ML-разработчик**
 
+- Измерил vLLM 0.35.0 на NVIDIA T4, 84 точки по плану с тремя повторами: нашёл предельную нагрузку для четырёх видов запросов и показал, что при длинном общем начале и <!-- vlab nvidia-t4:offered:long_shared:base:0.75 -->1,60<!-- /vlab --> запроса в секунду p95 TTFT <!-- vlab nvidia-t4:point:long_shared:base:0.75:ttft_s:p95 -->0,46<!-- /vlab --> с с префиксным кэшем и <!-- vlab nvidia-t4:point:long_shared:cache_off:0.75:ttft_s:p95 -->21,83<!-- /vlab --> с без него (Qwen2.5-1.5B). *Источник: `results/nvidia-t4/report.md`.*
 - Собрал стенд нагрузки для потокового vLLM: открытый цикл, задержка от запланированного момента, p95 TTFT и TPOT, рост очереди. Медианы сошлись с `vllm bench serve` в пределах 6 % на 40 запросах. *Источник: `results/metal/crosscheck.json`, `src/vlab/load.py`.*
 - Воспроизвёл на vLLM запросы агента продлений, <!-- vlab metal-export-3b:sent:dialog_replay:base:0.5 -->138<!-- /vlab --> разных на этом уровне нагрузки из 342 в журнале, и показал, что без префиксного кэша сервер не держит <!-- vlab metal-export-3b:offered:dialog_replay:base:0.5 -->3,07<!-- /vlab --> запроса в секунду, а с ним p95 TTFT <!-- vlab metal-export-3b:point:dialog_replay:base:0.5:ttft_s:p95 -->0,21<!-- /vlab --> с (Qwen2.5-3B, 4 бита, Apple M5). *Источник: `results/metal-export-3b/report.md`.*
 - Написал Helm chart для vLLM: ожидание загрузки модели, завершение открытых ответов при остановке, откат. Проверил на kind с заглушкой. *Источник: `results/kind/kind-check.log`, `chart/vllm`.*
@@ -124,5 +135,5 @@ uvx --from kaggle==2.2.6 kaggle kernels output paulhowever/vllm-serving-lab-t4 -
 1. **0:00–0:30.** Открыть README, «Главный результат»: одна нагрузка, кэш включён и выключен.
 2. **0:30–1:30.** `make demo`. Ёмкость заглушки известна заранее, около 22,6 запр./с. Стенд находит её и отмечает перегрузку. Если папка `results/mock` уже есть, готовые точки не меряются заново; для живого показа: `.venv/bin/python -m vlab.runner plans/mock.yaml --out .work/demo && .venv/bin/python -m vlab.report .work/demo`.
 3. **1:30–2:15.** Рисунок `results/metal/overload.svg`: очередь растёт, TTFT растёт вместе с ней, TPOT почти стоит.
-4. **2:15–2:45.** `make report-nvidia`: команда отказывается, потому что прогона на карте нет.
-5. **2:45–3:00.** `kaggle/` и `make nvidia-run`: что осталось запустить.
+4. **2:15–2:45.** README, «Измерено на NVIDIA T4»: сколько держит карта и что даёт кэш. `make report-nvidia` собирает отчёт из сырых записей заново.
+5. **2:45–3:00.** «Ограничения»: что на карте не измерено.

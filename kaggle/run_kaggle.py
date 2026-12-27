@@ -38,6 +38,7 @@ REPORT_S = 300
 # of PyTorch stops at torchaudio 2.11.0, and vLLM 0.35.0 needs 2.11.1.
 NEW = {"vllm": "0.35.0", "backend": None, "min_driver": 580}
 OLD = {"vllm": "0.32.0", "backend": "cu129", "min_driver": 525}
+BENCH = "[bench]"  # without this extra `vllm bench serve` stops: it reads its requests with pandas
 
 
 SMI_PLACES = ["/opt/bin", "/usr/bin", "/usr/local/nvidia/bin", "/usr/lib/wsl/lib"]  # besides PATH
@@ -58,9 +59,9 @@ def choose_build(nvidia_smi: str) -> dict:
     raise SystemExit(f"driver {driver} is too old for both vLLM builds")
 
 
-def packages(build: dict) -> list[str]:
+def packages(build: dict, extra: str = "") -> list[str]:
     """What `uv pip` is asked for."""
-    wanted = [f"vllm=={build['vllm']}"]
+    wanted = [f"vllm{extra}=={build['vllm']}"]
     if build["backend"]:
         index = f"https://wheels.vllm.ai/{build['vllm']}/{build['backend']}"
         wanted += ["--extra-index-url", index, f"--torch-backend={build['backend']}"]
@@ -70,7 +71,7 @@ def packages(build: dict) -> list[str]:
 def check_packages(uv: list[str]) -> None:
     """Both builds can be put together for the machine with the card. Only descriptions are downloaded."""
     for build in (NEW, OLD):
-        name, *options = packages(build)
+        name, *options = packages(build, BENCH)
         target = ["--python-version", "3.12", "--python-platform", "x86_64-manylinux_2_28"]
         subprocess.run([*uv, "pip", "compile", "--quiet", "-", *target, *options],
                        input=name, text=True, check=True, stdout=subprocess.DEVNULL)
@@ -106,6 +107,10 @@ def install(*command: str, attempts: int = 4) -> None:
                 raise
             print(f"attempt {attempt} failed, again in {PAUSE_S} s", flush=True)
             time.sleep(PAUSE_S)
+
+
+def install_vllm(uv: list[str], python: str, build: dict) -> None:
+    install(*uv, "pip", "install", "--quiet", "--python", python, *packages(build, BENCH))
 
 
 def card() -> str:
@@ -187,7 +192,7 @@ def main() -> None:
     else:
         venv = WORK / "vllm"
         run(*uv, "venv", "--quiet", "--python", "3.12", str(venv))
-        install(*uv, "pip", "install", "--quiet", "--python", str(venv / "bin/python"), *packages(build))
+        install_vllm(uv, str(venv / "bin/python"), build)
         out.mkdir(parents=True, exist_ok=True)
         freeze = subprocess.run(
             [*uv, "pip", "freeze", "--python", str(venv / "bin/python")], capture_output=True, text=True, check=True

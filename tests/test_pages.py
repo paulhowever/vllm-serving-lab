@@ -71,3 +71,10 @@ def test_no_saved_file_names_a_home_folder():
     saved = [p for p in ROOT.glob("results/**/*") if p.is_file() and "logs" not in p.parts and p.name != "bench.log"]
     texts = {p: read_gz(p) if p.suffix == ".gz" else p.read_text() for p in [*saved, *ROOT.glob("tests/data/*")]}
     assert [str(p) for p, text in texts.items() if re.search(r"/(Users|home)/\w", text)] == []
+
+
+def test_a_page_counts_the_requests_that_failed():
+    text = "".join(
+        f"<!-- vlab nvidia-t4:failed:long_shared:{config}:0.75 -->?<!-- /vlab -->;" for config in ("base", "cache_off")
+    )
+    assert re.findall(r"-->(\d+ из \d+)<!--", fill(text, ROOT / "results")) == ["0 из 360", "240 из 360"]

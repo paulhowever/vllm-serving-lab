@@ -36,7 +36,7 @@ rehearsal-export:  ## the real requests of renewal-agent-n8n on this Mac, three 
 serve-joint:      ## vLLM for the n8n stand on port 8000, /metrics saved every second, Ctrl+C to stop; NAME=<run>
 	$(PY) -m vlab.serve plans/metal-export-3b.yaml --out results/$(NAME)
 
-report: report-mock report-metal report-export report-joint  ## every report, the picture and the numbers of the README, from saved results
+report: report-mock report-metal report-export report-joint report-nvidia  ## every report, the picture and the numbers of the README, from saved results
 	$(PY) -m vlab.pages README.md
 	$(PY) -m vlab.pages STATUS.md
 
