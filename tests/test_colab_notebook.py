@@ -23,7 +23,9 @@ def test_the_bundle_has_a_colab_notebook_with_the_same_script(tmp_path):
     assert all(not c.get("outputs") for c in notebook["cells"])
     assert "/Users/" not in json.dumps(notebook)
     base = tmp_path / "colab"
-    subprocess.run([sys.executable, "-c", cells(notebook)[0]], check=True, env={**os.environ, "VLAB_BASE": str(base)})
+    # Through stdin: the cell holds the whole project, and Linux takes at most 128 KB in one argument.
+    env = {**os.environ, "VLAB_BASE": str(base)}
+    subprocess.run([sys.executable, "-"], input=cells(notebook)[0], text=True, check=True, env=env)
     assert (base / "vllm-serving-lab-t4.py").read_text() == (tmp_path / "vllm-serving-lab-t4.py").read_text()
 
 
