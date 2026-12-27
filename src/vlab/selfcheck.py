@@ -8,13 +8,13 @@ The other part is the send lag: how late a request left compared with the schedu
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
 import socket
 import sys
 import tempfile
 from pathlib import Path
 
+from vlab import stop
 from vlab.launcher import Server
 from vlab.load import open_loop
 from vlab.metrics import percentile
@@ -51,7 +51,7 @@ def measure(rate: float, duration_s: float, seed: int = 1) -> dict:
 
     server.start([])
     try:
-        result = asyncio.run(open_loop(server.base_url, requests, offsets, on_event=on_event, duration_s=duration_s))
+        result = stop.run(open_loop(server.base_url, requests, offsets, on_event=on_event, duration_s=duration_s))
     finally:
         server.stop()
     lag = [r.send_lag_s for r in result.records]

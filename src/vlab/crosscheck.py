@@ -7,12 +7,12 @@ distribution, not request by request.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 import subprocess
 from pathlib import Path
 
+from vlab import stop
 from vlab.load import open_loop
 from vlab.metrics import Limits, summarize
 from vlab.schedule import poisson_offsets
@@ -61,7 +61,7 @@ def compare(plan: dict, base_url: str, requests: list[dict], rate: float, folder
     while len(offsets) < len(own):  # a seed that gives at least as many arrivals as requests
         offsets = poisson_offsets(rate, len(own) / rate * 1.5, plan["seed"] + shift)
         shift += 1
-    result = asyncio.run(open_loop(base_url, own, offsets[: len(own)], timeout_s=plan["point"]["timeout_s"]))
+    result = stop.run(open_loop(base_url, own, offsets[: len(own)], timeout_s=plan["point"]["timeout_s"]))
     ours = summarize(result.records, Limits(**plan["limits"]))
     pairs = {
         "TTFT от отправки, мс": ("ttft_from_send_s", "ttft"), "TPOT, мс": ("tpot_s", "tpot"),

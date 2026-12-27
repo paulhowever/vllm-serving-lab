@@ -7,16 +7,13 @@ A started run continues where it stopped: a point with a `point.json` is not mea
 from __future__ import annotations
 
 import argparse
-import asyncio
 import gzip
 import hashlib
 import http.client
 import itertools
 import json
 import random
-import signal
 import subprocess
-import sys
 import time
 import urllib.request
 from collections.abc import Iterator
@@ -26,7 +23,7 @@ from pathlib import Path
 import aiohttp
 import yaml
 
-from vlab import crosscheck, selfcheck
+from vlab import crosscheck, selfcheck, stop
 from vlab.contract import load_requests
 from vlab.environment import collect, same_place
 from vlab.launcher import Server, ServerError
@@ -218,7 +215,7 @@ class Run:
         # Its own seed: a calibration request never comes back in a measured point.
         count = settings.get("requests", CALIBRATION_REQUESTS)
         requests = self.requests.endless(name, count, f"calibration-{name}", 1000)
-        result = asyncio.run(
+        result = stop.run(
             closed_loop(
                 self.server.base_url, requests, settings["concurrency"], settings["warmup_s"] + settings["measure_s"],
                 warmup_s=settings["warmup_s"], timeout_s=self.plan["point"]["timeout_s"],
@@ -250,12 +247,12 @@ class Run:
         folder.mkdir(parents=True, exist_ok=True)
         if point["set"] == "long_shared":
             # Puts the common document into the cache before the clock starts.
-            warm = asyncio.run(open_loop(url, requests[-1:], [0.0], extra_body={"max_tokens": 1}))
+            warm = stop.run(open_loop(url, requests[-1:], [0.0], extra_body={"max_tokens": 1}))
             if warm.records[0].status != "ok":
                 raise RuntimeError(f"the common document did not get into the cache: {warm.records[0].error}")
         before = fetch_metrics(url)
         with GpuSampler(folder / "gpu.csv"):
-            result = asyncio.run(
+            result = stop.run(
                 open_loop(
                     url, requests[: len(offsets)], offsets, warmup_s=settings["warmup_s"],
                     duration_s=settings["warmup_s"] + settings["measure_s"], timeout_s=settings["timeout_s"],
@@ -408,7 +405,7 @@ def run_plan(plan: dict, out: Path, spent_s: float = 0.0) -> None:
 
 
 def main() -> None:
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped by a signal"))  # `finally` then stops the server
+    stop.on_sigterm()  # `finally` then stops the server
     parser = argparse.ArgumentParser(description="Run a measurement plan and save raw results.")
     parser.add_argument("plan", type=Path)
     parser.add_argument("--out", type=Path, required=True)

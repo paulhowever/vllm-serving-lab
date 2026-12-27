@@ -192,6 +192,34 @@ def test_a_terminated_run_stops_its_server_and_says_what_is_left(tmp_path):
         urllib.request.urlopen(f"http://127.0.0.1:{plan['engine']['port']}/health", timeout=2)
 
 
+SIGNAL_WHILE_AN_OBJECT_IS_DELETED = """
+import os, signal
+from vlab import load, runner
+
+class Dying:
+    def __del__(self):
+        os.kill(os.getpid(), signal.SIGTERM)
+        sum(range(1000))  # the handler runs in here
+
+real = load.parse  # called at every poll of /metrics, inside the event loop
+load.parse = lambda text: (Dying(), real(text))[1]
+runner.main()
+"""
+
+
+def test_a_signal_during_a_deletion_is_not_lost(tmp_path):
+    """Python ignores what is raised in `__del__`: on CI the run went on as if nobody had asked it to stop."""
+    (tmp_path / "plan.yaml").write_text(yaml.safe_dump(small()))
+    out = tmp_path / "run"
+    done = subprocess.run(
+        [sys.executable, "-c", SIGNAL_WHILE_AN_OBJECT_IS_DELETED, str(tmp_path / "plan.yaml"), "--out", str(out)],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode != 0, done.stdout + done.stderr[-600:]
+    assert "stopped by a signal" in done.stderr and "Exception ignored" not in done.stderr
+    assert (out / "run.json").exists()
+
+
 def test_bundle_is_one_private_t4_script(tmp_path):
     subprocess.run([sys.executable, str(ROOT / "kaggle/build.py"), "--out", str(tmp_path)], check=True)
     meta = json.loads((tmp_path / "kernel-metadata.json").read_text())
