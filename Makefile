@@ -70,7 +70,7 @@ observability-check:  ## every panel has data; needs observability-up and a load
 observability-down:
 	docker compose -f compose.observability.yaml down
 
-kaggle-bundle:    ## one script for a Kaggle T4, nothing is sent
+kaggle-bundle:    ## one script for a Kaggle T4 and a notebook for Colab, nothing is sent
 	$(PY) kaggle/build.py --user $(KAGGLE_USER)
 
 kaggle-dry-run: kaggle-bundle  ## the built script itself, on the stub
