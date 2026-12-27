@@ -486,7 +486,34 @@
   }
  ],
  "crosscheck": {
-  "failed": "vllm bench serve ended with code 1, see bench/bench.log"
+  "rate_per_s": 3.2,
+  "requests": 100,
+  "completed": {
+   "vlab": 100,
+   "bench": 100
+  },
+  "metrics": {
+   "TTFT от отправки, мс": {
+    "p50": {
+     "vlab": 100.16475900010846,
+     "bench": 104.7398320006323
+    },
+    "p95": {
+     "vlab": 164.62832094985058,
+     "bench": 150.8000785997865
+    }
+   },
+   "TPOT, мс": {
+    "p50": {
+     "vlab": 19.36624149606016,
+     "bench": 20.460979645670125
+    },
+    "p95": {
+     "vlab": 26.93152165275668,
+     "bench": 22.133517981099313
+    }
+   }
+  }
  },
  "missing": {},
  "points": [
