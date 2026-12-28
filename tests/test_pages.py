@@ -38,9 +38,8 @@ def test_an_unknown_mark_is_an_error(run_dir):
         fill("<!-- vlab run:nonsense -->?<!-- /vlab -->", run_dir.parent, {"run": run_dir})
 
 
-@pytest.mark.parametrize("page", ["README.md", "STATUS.md"])
-def test_page_agrees_with_the_saved_results(page):
-    text = (ROOT / page).read_text()
+def test_page_agrees_with_the_saved_results():
+    text = (ROOT / "README.md").read_text()
     assert "<!-- vlab " in text
     assert stale(text, ROOT / "results") == []
 

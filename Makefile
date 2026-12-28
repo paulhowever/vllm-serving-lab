@@ -38,7 +38,6 @@ serve-joint:      ## vLLM for the n8n stand on port 8000, /metrics saved every s
 
 report: report-mock report-metal report-export report-joint report-nvidia  ## every report, the picture and the numbers of the README, from saved results
 	$(PY) -m vlab.pages README.md
-	$(PY) -m vlab.pages STATUS.md
 
 report-mock:
 	$(PY) -m vlab.report results/mock
